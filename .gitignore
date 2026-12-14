@@ -1,0 +1,15 @@
+# Secrets: the only place a token or cohort value may live is your own .env
+.env
+.env.*
+!.env.example
+
+# Python / Jupyter noise
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Generated outputs that are reproducible from the code (not evidence)
+work/baseline_report.csv
+
+# Anything that could carry a secret or client data out of the container
+*.log.tmp
