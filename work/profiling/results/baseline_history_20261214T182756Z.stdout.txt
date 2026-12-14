@@ -1,0 +1,4 @@
+ Container resourcesmodule05a-pandas-run-5f7e11764705 Creating 
+ Container resourcesmodule05a-pandas-run-5f7e11764705 Created 
+reading 9,229 files from /home/jovyan/data/history/clickstream
+

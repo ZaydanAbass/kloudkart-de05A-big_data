@@ -1,0 +1,5 @@
+dataset=history
+exit_code=137   (137 = killed for running out of memory)
+wall_seconds=39
+peak_memory_mib=1893   (limit: 2048 MiB, 2 CPUs)
+samples=10

@@ -1,0 +1,7 @@
+dataset=scale-0.06
+exit_code=137   (137 = killed for running out of memory)
+wall_seconds=48
+peak_memory_mib_exact=2048   (container's own counter; limit 2048 MiB, 2 CPUs)
+oom_kills_recorded_by_kernel=1
+peak_memory_mib_sampled=1997   (docker stats sampling; a floor, can miss the final spike)
+samples=14

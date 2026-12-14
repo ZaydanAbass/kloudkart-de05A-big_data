@@ -1,0 +1,8 @@
+ Container resourcesmodule05a-pandas-run-e0cb71c02eae Creating 
+ Container resourcesmodule05a-pandas-run-e0cb71c02eae Created 
+reading 9,198 files from /home/jovyan/data/scale-0.04/clickstream
+bash: line 3:     7 Killed                  python /home/jovyan/baseline/analyst_promo_report.py --data "/home/jovyan/data/scale-0.04" --out /home/jovyan/work/baseline_report.csv
+CGROUP_PEAK_BYTES=2147483648
+CGROUP_LIMIT_BYTES=2147483648
+CGROUP_OOM_KILLS=1
+

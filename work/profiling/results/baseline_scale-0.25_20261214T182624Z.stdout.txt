@@ -1,0 +1,4 @@
+ Container resourcesmodule05a-pandas-run-5a043e3951a7 Creating 
+ Container resourcesmodule05a-pandas-run-5a043e3951a7 Created 
+reading 9,199 files from /home/jovyan/data/scale-0.25/clickstream
+

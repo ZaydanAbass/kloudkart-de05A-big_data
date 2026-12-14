@@ -1,0 +1,5 @@
+dataset=scale-0.5
+exit_code=137   (137 = killed for running out of memory)
+wall_seconds=43
+peak_memory_mib=2004   (limit: 2048 MiB, 2 CPUs)
+samples=12
