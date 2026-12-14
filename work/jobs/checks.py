@@ -1,0 +1,181 @@
+"""Reconciliation and invariants for the curated tables.
+
+Reconciliation answers: every raw row is either in a curated table or listed in
+``rejects`` with a reason, and nothing is in neither. It is done two ways:
+
+* counts:  raw rows = curated rows + rejected rows;
+* a LEFT ANTI JOIN from the raw keys to the curated keys: the rows that fall
+  out must be exactly the rejected rows, and none may be unexplained.
+
+Invariants (unique keys, no nulls in required columns, discounts within the
+line total, corrections applied, event lag within the configured limit) are
+asserted here, not copied from a previous run. All problems are reported, then
+the run fails with ``CheckFailed`` so a bad build never looks finished.
+"""
+
+from __future__ import annotations
+
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as F
+
+import normalise as N
+import sources
+from config import Settings
+
+
+class CheckFailed(RuntimeError):
+    pass
+
+
+class _Report:
+    def __init__(self, spark, cfg, run_id, scope):
+        self.spark, self.cfg, self.run_id, self.scope = spark, cfg, run_id, scope
+        self.rows: list[tuple] = []
+        self.failures: list[str] = []
+
+    def add(self, source, stage, rows, delta=None, reason=None):
+        self.rows.append((self.run_id, self.scope, source, stage, int(rows),
+                          None if delta is None else int(delta), reason))
+
+    def expect(self, ok: bool, message: str):
+        if not ok:
+            self.failures.append(message)
+
+    def finish(self):
+        from pyspark.sql.types import LongType, StringType, StructField, StructType
+        schema = StructType([StructField(n, t, True) for n, t in (
+            ("run_id", StringType()), ("scope", StringType()), ("source", StringType()),
+            ("stage", StringType()), ("rows", LongType()), ("delta", LongType()),
+            ("reason", StringType()))])
+        self.spark.createDataFrame(self.rows, schema).writeTo(self.cfg.table("reconciliation")).append()
+        print("\n| Source | Stage | Rows | Delta | Reason |\n|---|---|---:|---:|---|")
+        for _, _, src, stage, n, d, why in self.rows:
+            print(f"| {src} | {stage} | {n:,} | {'' if d is None else f'{d:,}'} | {why or ''} |")
+        if self.failures:
+            print("\nCHECKS FAILED:")
+            for f in self.failures:
+                print(f"  - {f}")
+            raise CheckFailed("; ".join(self.failures))
+        print("\nall checks passed", flush=True)
+
+
+def _by_reason(rej: DataFrame) -> dict[str, int]:
+    return {r["reason"]: r["n"] for r in rej.groupBy("reason").agg(F.count("*").alias("n")).collect()}
+
+
+def _scope(df: DataFrame, col: str, month: str | None) -> DataFrame:
+    if not month:
+        return df
+    lo, hi = sources.month_bounds(month)
+    return df.filter((F.col(col) >= F.lit(lo.isoformat()).cast("timestamp"))
+                     & (F.col(col) < F.lit(hi.isoformat()).cast("timestamp")))
+
+
+def _rejects(spark, cfg, source: str, month: str | None) -> DataFrame:
+    r = spark.table(cfg.table("rejects")).filter(F.col("source") == source)
+    return r.filter(F.col("scope_month") == month) if month else r
+
+
+def _events(spark, cfg, rep: _Report, month: str | None):
+    legacy, platform = sources.read_clickstream(spark, cfg, check_footers=False, month=month)
+    raw = None
+    for d, conv in ((legacy, N.events_legacy), (platform, N.events_platform)):
+        if d is not None:
+            part = conv(d).select("event_id", "event_ts")
+            raw = part if raw is None else raw.unionByName(part)
+    raw = _scope(raw, "event_ts", month)
+    cur = _scope(spark.table(cfg.table("events")), "event_ts", month)
+    rej = _rejects(spark, cfg, "events", month)
+
+    raw_n, cur_n = raw.count(), cur.count()
+    by = _by_reason(rej)
+    rej_n = sum(by.values())
+    rep.add("events", "raw rows (both exporters)", raw_n)
+    for reason, n in sorted(by.items()):
+        rep.add("events", f"excluded: {reason}", n, -n, reason)
+    rep.add("events", "curated rows", cur_n, cur_n - raw_n)
+    rep.expect(raw_n == cur_n + rej_n, f"events: raw {raw_n} != curated {cur_n} + rejected {rej_n}")
+
+    # left anti join: raw ids that are not in curated must be exactly the rejected non-duplicates
+    dropped = raw.join(cur.select("event_id"), "event_id", "left_anti")
+    not_dup = rej.filter(F.col("reason") != N.DUPLICATE_EVENT)
+    unexplained = dropped.join(not_dup.select(F.col("row_key").alias("event_id")), "event_id", "left_anti").count()
+    rep.add("events", "anti join: raw ids absent from curated and not rejected", unexplained, None,
+            "must be 0")
+    rep.expect(unexplained == 0, f"events: {unexplained} raw rows are neither curated nor rejected")
+
+    dup_ids = cur.groupBy("event_id").count().filter(F.col("count") > 1).count()
+    rep.expect(dup_ids == 0, f"events: {dup_ids} event_id values appear more than once")
+    nulls = cur.filter(F.col("event_id").isNull() | F.col("event_ts").isNull()
+                       | F.col("event_type").isNull() | F.col("source_system").isNull()).count()
+    rep.expect(nulls == 0, f"events: {nulls} rows with a null required column")
+    lag = (cur.filter(F.col("ingest_date").isNotNull())
+           .agg(F.max(F.datediff("ingest_date", F.to_date("event_ts")))).first()[0])
+    rep.add("events", "longest arrival lag seen (days)", lag or 0, None,
+            f"limit {cfg.max_arrival_lag_days}")
+    rep.expect((lag or 0) <= cfg.max_arrival_lag_days,
+               f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
+               "a month reprocess would miss late rows")
+
+
+def _order_lines(spark, cfg, rep: _Report, month: str | None):
+    legacy, platform = sources.read_orders(spark, cfg, month=month)
+    raw = None
+    for d in (legacy, platform):
+        if d is not None:
+            part = d.select("order_id", "line_no")
+            raw = part if raw is None else raw.unionByName(part)
+    cur_all = spark.table(cfg.table("order_lines"))
+    rej_all = spark.table(cfg.table("rejects")).filter(F.col("source") == "order_lines")
+    key = ["order_id", "line_no"]
+    rej_keys = (rej_all.withColumn("order_id", F.split("row_key", r"\|")[0])
+                .withColumn("line_no", F.split("row_key", r"\|")[1].cast("int")).select(*key))
+
+    # every raw key is curated or rejected (raw read is not limited to the month)
+    gone = raw.join(cur_all.select(*key), key, "left_anti").join(rej_keys, key, "left_anti").count()
+    rep.add("order_lines", "anti join: raw keys in neither curated nor rejects", gone, None, "must be 0")
+    rep.expect(gone == 0, f"order_lines: {gone} raw lines are neither curated nor rejected")
+
+    if not month:
+        raw_n, cur_n = raw.count(), cur_all.count()
+        by = _by_reason(rej_all)
+        rep.add("order_lines", "raw rows (all exports)", raw_n)
+        for reason, n in sorted(by.items()):
+            rep.add("order_lines", f"excluded: {reason}", n, -n, reason)
+        rep.add("order_lines", "curated rows", cur_n, cur_n - raw_n)
+        rep.expect(raw_n == cur_n + sum(by.values()),
+                   f"order_lines: raw {raw_n} != curated {cur_n} + rejected {sum(by.values())}")
+        dropped = raw.join(cur_all.select(*key), key, "left_anti").count()
+        not_super = rej_all.filter(F.col("reason") != N.SUPERSEDED_LINE).count()
+        rep.expect(dropped == not_super,
+                   f"order_lines: {dropped} raw keys absent from curated but {not_super} rejected for other reasons")
+
+    cur = _scope(cur_all, "order_ts", month)
+    dups = cur.groupBy(*key).count().filter(F.col("count") > 1).count()
+    rep.expect(dups == 0, f"order_lines: {dups} (order_id, line_no) keys appear more than once")
+    bad = cur.filter(
+        F.col("order_id").isNull() | F.col("order_ts").isNull() | F.col("customer_id").isNull()
+        | F.col("category").isNull() | (F.col("quantity") <= 0)
+        | (F.col("discount_ghs") < 0)
+        | (F.col("discount_ghs") > F.col("quantity") * F.col("unit_price_ghs"))).count()
+    rep.expect(bad == 0, f"order_lines: {bad} rows break a required-column or value rule")
+
+    # Finance's corrections: no matched line may still carry a different discount
+    fc = spark.table(cfg.table("finance_corrections")).filter(F.col("matched_line"))
+    stale = (fc.join(cur_all, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count())
+    rep.add("order_lines", "lines whose discount differs from Finance's correction", stale, None, "must be 0")
+    rep.expect(stale == 0, f"order_lines: {stale} corrected lines still carry the old discount")
+
+    shifted = (cur.filter(F.col("order_ts_shift_hours") > 0)
+               .groupBy("channel").agg(F.count("*").alias("n"), F.min("order_ts").alias("first"),
+                                       F.max("order_ts").alias("last")).collect())
+    for r in shifted:
+        rep.add("order_lines", f"info: hour offset removed, channel {r['channel']}", r["n"], None,
+                f"{r['first']:%Y-%m-%d} .. {r['last']:%Y-%m-%d}")
+
+
+def run(spark: SparkSession, cfg: Settings, run_id: str, month: str | None) -> None:
+    rep = _Report(spark, cfg, run_id, month or "full")
+    _events(spark, cfg, rep, month)
+    _order_lines(spark, cfg, rep, month)
+    rep.finish()
