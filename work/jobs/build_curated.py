@@ -206,7 +206,7 @@ def main() -> int:
     spark.sparkContext.setLogLevel("ERROR")
     run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     scope = args.month or "full"
-    print(f"run {run_id} scope={scope}\n{cfg.describe()}", flush=True)
+    print(f"run {run_id} scope={scope} application_id={spark.sparkContext.applicationId}\n{cfg.describe()}", flush=True)
     tables.ensure_tables(spark, cfg)
     ledger = Ledger(spark, cfg, run_id, scope)
     t0 = time.time()

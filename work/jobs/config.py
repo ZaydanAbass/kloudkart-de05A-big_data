@@ -43,6 +43,12 @@ _DEFAULT_BULK_MIN_QTY = 20
 # Order statuses that count as revenue. Pending is included and reported
 # separately; cancelled and returned are not (open question for Finance).
 _DEFAULT_REVENUE_STATUSES = "delivered,pending"
+# Promotion baseline: the same clock window on the same weekday, this many weeks
+# before and after (symmetric, so steady growth cancels). 4 gives up to 8 days.
+_DEFAULT_BASELINE_WEEKS = 4
+# A day with fewer events than this fraction of the median day is "dark" (the
+# storefront cut-over left 2025-07-12/13 almost empty) and is not a baseline.
+_DEFAULT_DARK_DAY_FRACTION = 0.2
 
 @dataclass(frozen=True)
 class Settings:
@@ -55,6 +61,8 @@ class Settings:
     max_arrival_lag_days: int
     bulk_min_qty: int
     revenue_statuses: tuple
+    baseline_weeks: int
+    dark_day_fraction: float
 
     @classmethod
     def from_env(cls, dataset: str | None = None) -> "Settings":
@@ -70,6 +78,8 @@ class Settings:
             bulk_min_qty=int(os.environ.get("KK_BULK_MIN_QTY", _DEFAULT_BULK_MIN_QTY)),
             revenue_statuses=tuple(os.environ.get(
                 "KK_REVENUE_STATUSES", _DEFAULT_REVENUE_STATUSES).split(",")),
+            baseline_weeks=int(os.environ.get("KK_BASELINE_WEEKS", _DEFAULT_BASELINE_WEEKS)),
+            dark_day_fraction=float(os.environ.get("KK_DARK_DAY_FRACTION", _DEFAULT_DARK_DAY_FRACTION)),
         )
 
     # --- raw sources: evidence, never written to -----------------------------
@@ -117,7 +127,9 @@ class Settings:
             ("history", f"{self.history_start} .. {self.history_end} (exclusive)"),
             ("max_arrival_lag_days", self.max_arrival_lag_days),
             ("bulk_min_qty", self.bulk_min_qty),
-            ("revenue_statuses", ",".join(self.revenue_statuses))))
+            ("revenue_statuses", ",".join(self.revenue_statuses)),
+            ("baseline_weeks", self.baseline_weeks),
+            ("dark_day_fraction", self.dark_day_fraction)))
 
 
 if __name__ == "__main__":
