@@ -27,6 +27,22 @@ _DEFAULT_DATASET = "history"               # "dev" is the small development copy
 _DEFAULT_CATALOG = "lake"                  # defined in spark-defaults.conf
 _DEFAULT_NAMESPACE = "kk"                  # Iceberg namespace for the real history
 
+# --- facts about the data, each backed by a line in work/profiling/results ----
+# History window the client asked for (two years). Rows outside it are not
+# loaded; each one is listed in the rejects table with its reason.
+_DEFAULT_HISTORY_START = "2024-10-01"
+_DEFAULT_HISTORY_END = "2026-10-01"        # exclusive
+# Longest gap between an event and the folder it landed in. Measured on the full
+# history: 7 days (the re-sent file); ordinary late arrivals stop at 4 days.
+# A single-month reprocess reads this many days of folders beyond the month, and
+# the checks fail loudly if a run ever sees a longer lag.
+_DEFAULT_MAX_ARRIVAL_LAG_DAYS = 7
+# Lines of this many units or more are flagged, not dropped (one reseller buys
+# 35% of gross revenue in such lines: profile_history.txt, section "lines").
+_DEFAULT_BULK_MIN_QTY = 20
+# Order statuses that count as revenue. Pending is included and reported
+# separately; cancelled and returned are not (open question for Finance).
+_DEFAULT_REVENUE_STATUSES = "delivered,pending"
 
 @dataclass(frozen=True)
 class Settings:
@@ -34,6 +50,11 @@ class Settings:
     dataset: str
     catalog: str
     base_namespace: str
+    history_start: str
+    history_end: str
+    max_arrival_lag_days: int
+    bulk_min_qty: int
+    revenue_statuses: tuple
 
     @classmethod
     def from_env(cls, dataset: str | None = None) -> "Settings":
@@ -42,6 +63,13 @@ class Settings:
             dataset=dataset or os.environ.get("KK_DATASET", _DEFAULT_DATASET),
             catalog=os.environ.get("KK_CATALOG", _DEFAULT_CATALOG),
             base_namespace=os.environ.get("KK_NAMESPACE", _DEFAULT_NAMESPACE),
+            history_start=os.environ.get("KK_HISTORY_START", _DEFAULT_HISTORY_START),
+            history_end=os.environ.get("KK_HISTORY_END", _DEFAULT_HISTORY_END),
+            max_arrival_lag_days=int(os.environ.get(
+                "KK_MAX_ARRIVAL_LAG_DAYS", _DEFAULT_MAX_ARRIVAL_LAG_DAYS)),
+            bulk_min_qty=int(os.environ.get("KK_BULK_MIN_QTY", _DEFAULT_BULK_MIN_QTY)),
+            revenue_statuses=tuple(os.environ.get(
+                "KK_REVENUE_STATUSES", _DEFAULT_REVENUE_STATUSES).split(",")),
         )
 
     # --- raw sources: evidence, never written to -----------------------------
@@ -85,7 +113,11 @@ class Settings:
     def describe(self) -> str:
         return "\n".join(f"{k} = {v}" for k, v in (
             ("dataset", self.dataset), ("raw_dir", self.raw_dir),
-            ("catalog", self.catalog), ("namespace", self.namespace)))
+            ("catalog", self.catalog), ("namespace", self.namespace),
+            ("history", f"{self.history_start} .. {self.history_end} (exclusive)"),
+            ("max_arrival_lag_days", self.max_arrival_lag_days),
+            ("bulk_min_qty", self.bulk_min_qty),
+            ("revenue_statuses", ",".join(self.revenue_statuses))))
 
 
 if __name__ == "__main__":
