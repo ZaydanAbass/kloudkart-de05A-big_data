@@ -12,7 +12,7 @@
 
 set -u
 DATASET="${1:?usage: run_baseline.sh <dataset folder name>}"
-SAMPLE_EVERY_SECONDS=3
+SAMPLE_EVERY_SECONDS=1   # docker stats itself takes a few seconds, so this is "back to back"
 
 cd "$(dirname "$0")/../.."          # project root, where docker-compose.yml lives
 OUT_DIR="work/profiling/results"
@@ -23,7 +23,19 @@ BASE="$OUT_DIR/baseline_${DATASET}_${STAMP}"
 echo "utc_time,container,mem_usage,cpu_percent" > "$BASE.samples.csv"
 
 START=$(date +%s)
-BASELINE_DATASET="$DATASET" docker compose --profile baseline run --rm pandas \
+# Same script, same limits as `docker compose --profile baseline run pandas`
+# (paths below mirror that service's command in docker-compose.yml). It is run
+# through bash only so the container's own memory counters can be read after
+# the script ends, even when the kernel killed the script. A killed script
+# still returns 137.
+docker compose --profile baseline run --rm --entrypoint bash pandas -c '
+  python /home/jovyan/baseline/analyst_promo_report.py \
+    --data "/home/jovyan/data/'"$DATASET"'" --out /home/jovyan/work/baseline_report.csv
+  code=$?
+  echo "CGROUP_PEAK_BYTES=$(cat /sys/fs/cgroup/memory.peak)"
+  echo "CGROUP_LIMIT_BYTES=$(cat /sys/fs/cgroup/memory.max)"
+  echo "CGROUP_OOM_KILLS=$(awk "/^oom_kill /{print \$2}" /sys/fs/cgroup/memory.events)"
+  exit $code' \
   > "$BASE.stdout.txt" 2>&1 &
 RUN_PID=$!
 
@@ -45,10 +57,16 @@ PEAK=$(tail -n +2 "$BASE.samples.csv" | awk -F, '
     if (v ~ /GiB/) n*=1024; else if (v ~ /KiB/) n/=1024; else if (v ~ /MiB/) n=n; else n/=1048576;
     if (n>m) m=n } END { printf "%.0f", m }')
 
+CG_PEAK=$(grep -o 'CGROUP_PEAK_BYTES=[0-9]*' "$BASE.stdout.txt" | cut -d= -f2)
+CG_LIMIT=$(grep -o 'CGROUP_LIMIT_BYTES=[0-9]*' "$BASE.stdout.txt" | cut -d= -f2)
+CG_OOM=$(grep -o 'CGROUP_OOM_KILLS=[0-9]*' "$BASE.stdout.txt" | cut -d= -f2)
+
 {
   echo "dataset=$DATASET"
   echo "exit_code=$CODE   (137 = killed for running out of memory)"
   echo "wall_seconds=$((END-START))"
-  echo "peak_memory_mib=${PEAK:-unknown}   (limit: 2048 MiB, 2 CPUs)"
+  echo "peak_memory_mib_exact=$(( ${CG_PEAK:-0} / 1048576 ))   (container's own counter; limit $(( ${CG_LIMIT:-0} / 1048576 )) MiB, 2 CPUs)"
+  echo "oom_kills_recorded_by_kernel=${CG_OOM:-unknown}"
+  echo "peak_memory_mib_sampled=${PEAK:-unknown}   (docker stats sampling; a floor, can miss the final spike)"
   echo "samples=$(($(wc -l < "$BASE.samples.csv")-1))"
 } | tee "$BASE.summary.txt"
