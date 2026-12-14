@@ -1,0 +1,63 @@
+=== clickstream: 9,229 files, 2 distinct schema(s)
+-- schema 1: 9,199 files; folders ingest_date=2025-07-13 .. ingest_date=2026-10-03 (448 folders)
+     event_id: string
+     session_id: string
+     customer_id: int64
+     product_id: int32
+     event_type: string
+     event_ts: timestamp[us, tz=UTC]
+     price_pesewas: int64
+     device: string
+     city: string
+     referrer: string
+     order_id: string
+     app_version: string
+-- schema 2: 30 files; folders year=2024/month=09 .. year=2025/month=07 (11 folders)
+     event_id: string
+     session_id: string
+     customer_id: int64
+     product_id: int32
+     event_type: string
+     event_ts: timestamp[us]
+     price_ghs: double
+     device: string
+     city: string
+     referrer: string
+     order_id: string
+=== orders: 25 files, 2 distinct schema(s)
+-- schema 1: 9 files; folders export_date=2024-11-02 .. export_date=2025-07-02 (9 folders)
+     order_id: string
+     line_no: int32
+     customer_id: int64
+     product_id: int32
+     quantity: int32
+     unit_price_ghs: decimal128(12, 2)
+     discount_ghs: decimal128(12, 2)
+     promo_code: string
+     order_ts: timestamp[us]
+     channel: string
+     city: string
+     status: string
+     exported_at: timestamp[us]
+-- schema 2: 16 files; folders export_date=2025-08-02 .. export_date=2026-10-02 (16 folders)
+     order_id: string
+     line_no: int32
+     customer_id: string
+     product_id: int32
+     quantity: int32
+     unit_price_ghs: decimal128(12, 2)
+     discount_ghs: decimal128(12, 2)
+     promo_code: string
+     order_ts: timestamp[us]
+     channel: string
+     city: string
+     status: string
+     exported_at: timestamp[us]
+=== reference/products.parquet
+     product_id: int32
+     product_name: string
+     category: string
+     subcategory: string
+     brand: string
+     list_price_ghs: decimal128(12, 2)
+     launched_on: date32[day]

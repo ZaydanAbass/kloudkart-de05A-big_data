@@ -1,0 +1,372 @@
+Profile of /home/jovyan/data/dev
+
+==================== events
+
+-- rows, time range and vocabulary per exporter
+   grp | event_type | n | first_ts | last_ts
+   legacy | cart_add | 72714 | 2024-10-01 00:32:18 | 2025-07-11 23:45:07
+   legacy | page_view | 534569 | 2024-10-01 00:01:06 | 2025-07-11 23:47:10
+   legacy | purchase | 33537 | 2024-10-01 00:53:20 | 2025-07-11 23:44:13
+   legacy | search | 44708 | 2024-10-01 01:58:00 | 2025-07-11 23:46:30
+   legacy | wishlist | 27993 | 2024-10-01 01:50:01 | 2025-07-11 23:44:52
+   platform | add_to_cart | 148089 | 2025-07-14 00:52:03 | 2026-10-01 00:29:31
+   platform | purchase | 68589 | 2025-07-14 02:57:33 | 2026-09-30 23:55:24
+   platform | search | 90811 | 2025-07-14 02:11:53 | 2026-10-01 00:18:11
+   platform | view | 1086982 | 2025-07-14 00:22:52 | 2026-10-01 00:34:56
+   platform | wishlist | 57081 | 2025-07-14 00:24:06 | 2026-10-01 00:27:59
+
+-- events outside the stated history window
+   grp | before_start | after_end
+   legacy | 0 | 0
+   platform | 0 | 46
+
+-- anonymous-customer convention per exporter (null for legacy, 0 for platform)
+   grp | n | null_customer | zero_customer
+   legacy | 713521 | 223708 | 0
+   platform | 1451552 | 0 | 452687
+
+-- product_id missing, by event type
+   grp | event_type | n | null_product | zero_product
+   legacy | cart_add | 72714 | 0 | 0
+   legacy | page_view | 534569 | 0 | 0
+   legacy | purchase | 33537 | 0 | 0
+   legacy | search | 44708 | 44708 | 0
+   legacy | wishlist | 27993 | 0 | 0
+   platform | add_to_cart | 148089 | 0 | 0
+   platform | purchase | 68589 | 0 | 0
+   platform | search | 90811 | 90811 | 0
+   platform | view | 1086982 | 0 | 0
+   platform | wishlist | 57081 | 0 | 0
+
+-- purchase events: order_id present; order_id on non-purchase events
+   grp | purchases | purchase_no_order | other_with_order
+   legacy | 33537 | 0 | 0
+   platform | 68589 | 0 | 0
+
+-- events per day around the platform cut-over
+   d | events
+   2025-07-09 | 4243
+   2025-07-10 | 2702
+   2025-07-11 | 4717
+   2025-07-14 | 2870
+   2025-07-15 | 2817
+   2025-07-16 | 2643
+   2025-07-17 | 2328
+   [events: 77s]
+
+==================== dups
+
+-- duplicate event ids (any exporter)
+   ids_seen_more_than_once | surplus_rows | max_copies
+   8242 | 8242 | 2
+
+-- re-sent files: do their rows exist elsewhere?
+   resent_rows | also_in_originals | resend_files | example_file
+   8242 | 8242 | 1 | file:/home/jovyan/data/dev/clickstream/ingest_date=2026-02-16/part-00001-resend.parquet
+
+-- event-date range covered by re-sent rows
+   event_day | rows
+   2026-02-09 | 2
+   2026-02-10 | 2407
+   2026-02-11 | 2884
+   2026-02-12 | 2949
+   [dups: 47s]
+
+==================== lag
+
+-- platform: days between event and the folder it landed in
+   lag_days_capped_at_5 | n
+   0 | 1259720
+   1 | 157084
+   2 | 21133
+   3 | 5373
+   4 | 2949
+   5 | 5293
+
+-- legacy: events filed under a different month than they happened in
+   n | filed_under_other_month
+   713521 | 3214
+
+-- legacy folder year=2024/month=09 (before the history starts)
+   events | first_ts | last_ts
+   0 |  | 
+
+-- platform folders dated after the history window ends
+   events
+   607
+   [lag: 13s]
+
+==================== orders
+
+-- rows per export (and distinct order lines)
+   export_date | grp | rows | lines | first_order | last_order
+   2024-11-02 | legacy | 2890 | 2890 | 2024-10-01 00:53:56 | 2024-10-31 23:37:35
+   2024-12-02 | legacy | 3228 | 3228 | 2024-11-01 00:54:48 | 2024-11-30 23:55:50
+   2025-01-02 | legacy | 4717 | 4717 | 2024-12-01 04:44:43 | 2024-12-31 23:35:26
+   2025-02-02 | legacy | 3114 | 3114 | 2025-01-01 00:35:46 | 2025-01-31 22:53:46
+   2025-03-02 | legacy | 3226 | 3226 | 2025-02-01 00:57:05 | 2025-02-28 23:32:35
+   2025-04-02 | legacy | 3534 | 3534 | 2025-03-01 00:57:47 | 2025-03-31 23:56:44
+   2025-05-02 | legacy | 3597 | 3597 | 2025-04-01 02:54:41 | 2025-04-30 23:49:21
+   2025-06-02 | legacy | 3920 | 3920 | 2025-05-01 02:20:43 | 2025-06-01 00:07:28
+   2025-07-02 | legacy | 3735 | 3735 | 2025-06-01 02:31:29 | 2025-07-01 00:14:42
+   2025-08-02 | platform | 3668 | 3668 | 2025-07-01 00:18:45 | 2025-08-01 00:45:50
+   2025-09-02 | platform | 3984 | 3984 | 2025-08-01 00:27:50 | 2025-09-01 00:59:51
+   2025-10-02 | platform | 3937 | 3937 | 2025-09-01 00:46:51 | 2025-10-01 00:50:11
+   2025-11-02 | platform | 4195 | 4195 | 2025-10-01 01:39:29 | 2025-11-01 00:20:22
+   2025-12-02 | platform | 4296 | 4296 | 2025-11-01 02:22:57 | 2025-12-01 00:43:02
+   2026-01-02 | platform | 6523 | 6523 | 2025-12-01 01:02:31 | 2026-01-01 00:15:47
+   2026-01-05 | platform | 4296 | 4296 | 2025-11-01 02:22:57 | 2025-12-01 00:43:02
+   2026-02-02 | platform | 4198 | 4198 | 2026-01-01 02:56:21 | 2026-02-01 00:44:17
+   2026-03-02 | platform | 4287 | 4287 | 2026-02-01 03:05:02 | 2026-03-01 00:03:45
+   2026-04-02 | platform | 4520 | 4520 | 2026-03-01 01:24:19 | 2026-04-01 00:14:51
+   2026-05-02 | platform | 4809 | 4809 | 2026-04-01 02:19:33 | 2026-04-30 23:51:45
+   2026-06-02 | platform | 4931 | 4931 | 2026-05-01 01:35:39 | 2026-05-31 23:29:30
+   2026-07-02 | platform | 4829 | 4829 | 2026-06-01 02:03:15 | 2026-06-30 23:51:53
+   2026-08-02 | platform | 5073 | 5073 | 2026-07-01 00:57:17 | 2026-07-31 23:57:11
+   2026-09-02 | platform | 5283 | 5283 | 2026-08-01 00:11:31 | 2026-08-31 23:49:15
+   2026-10-02 | platform | 5233 | 5233 | 2026-09-01 00:11:05 | 2026-09-30 23:55:32
+
+-- order lines present in more than one export
+   exports | lines
+   2025-12-02 + 2026-01-05 | 4296
+
+-- how the two copies of a re-exported line differ
+   pairs | status_differs | order_ts_differs | discount_differs | quantity_differs
+   4296 | 563 | 0 | 0 | 0
+
+-- pending status by age of the order at export (latest export of each line)
+   age_days_capped_at_12 | lines | pending
+   1 | 22 | 14
+   2 | 3006 | 2123
+   3 | 3500 | 2435
+   4 | 3008 | 2109
+   5 | 3100 | 2155
+   6 | 3124 | 2206
+   7 | 2961 | 0
+   8 | 3260 | 0
+   9 | 3078 | 0
+   10 | 3190 | 0
+   11 | 3251 | 0
+   12 | 70227 | 0
+
+-- status mix (latest export of each line)
+   status | lines
+   delivered | 81919
+   pending | 11042
+   cancelled | 5557
+   returned | 3209
+
+-- orders per day, last 7 days of the history
+   d | orders | lines
+   2026-09-30 | 90 | 160
+   2026-09-29 | 88 | 151
+   2026-09-28 | 99 | 165
+   2026-09-27 | 77 | 133
+   2026-09-26 | 99 | 178
+   2026-09-25 | 94 | 173
+   2026-09-24 | 108 | 186
+   ... (more than 7 rows)
+
+-- average orders per day by quarter
+   quarter | orders_per_day
+   2024-Q4 | 67.0
+   2025-Q1 | 62.0
+   2025-Q2 | 70.0
+   2025-Q3 | 73.0
+   2025-Q4 | 93.0
+   2026-Q1 | 82.0
+   2026-Q2 | 92.0
+   2026-Q3 | 97.0
+   [orders: 13s]
+
+==================== shift
+
+-- order time minus its purchase event, overall (seconds)
+   orders_matched | median_gap_s | min_gap_s | max_gap_s | gap_over_30_min
+   57909 | 48 | 5 | 3659 | 14524
+
+-- shifted orders by channel (gap over the detection threshold)
+   channel | orders | shifted | first_shifted_day | last_shifted_day | median_shift_s
+   app | 25069 | 14524 | 2025-03-01 | 2026-04-30 | 3640
+   web | 27081 | 0 |  |  | 
+   whatsapp | 5759 | 0 |  |  | 
+
+-- app channel: orders and shifted orders by month
+   month | app_orders | shifted
+   2024-10 | 704 | 0
+   2024-11 | 819 | 0
+   2024-12 | 1165 | 0
+   2025-01 | 776 | 0
+   2025-02 | 796 | 0
+   2025-03 | 876 | 876
+   2025-04 | 861 | 861
+   2025-05 | 943 | 943
+   2025-06 | 926 | 926
+   2025-07 | 904 | 904
+   2025-08 | 971 | 971
+   2025-09 | 934 | 934
+   2025-10 | 1030 | 1030
+   2025-11 | 1048 | 1048
+   2025-12 | 1598 | 1598
+   2026-01 | 1030 | 1030
+   2026-02 | 1067 | 1067
+   2026-03 | 1164 | 1164
+   2026-04 | 1172 | 1172
+   2026-05 | 1233 | 0
+   2026-06 | 1227 | 0
+   2026-07 | 1240 | 0
+   2026-08 | 1284 | 0
+   2026-09 | 1301 | 0
+
+-- orders with no purchase event, and purchase events with no order
+   orders | orders_with_purchase_event | purchase_event_orders
+   57909 | 57909 | 57909
+   [shift: 54s]
+
+==================== lines
+
+-- zero-price lines
+   promo_code | lines | min_qty | max_qty
+   FREEGIFT | 223 | 1 | 1
+
+-- bulk lines (quantity 20 or more) and who buys them
+   customer_id | lines | units | gross_ghs
+   C0100001 | 477 | 52219 | 25983696
+   100001 | 222 | 24827 | 11592881
+
+-- share of all gross revenue from bulk lines
+   pct_gross_from_bulk_lines
+   31.17
+
+-- impossible values
+   qty_nonpositive | negative_price | negative_discount | discount_over_line_total
+   0 | 0 | 0 | 0
+
+-- promo code present but discount zero (price > 0), by promo and channel
+   promo_code | channel | lines | zero_discount
+   FS2603A | app | 28 | 28
+
+-- share of lines with a promo code that carry no discount, by promo (top 8)
+   promo_code | lines | pct_zero_discount
+   FS2603A | 62 | 45.2
+   FS2603C | 100 | 0.0
+   FS2410A | 47 | 0.0
+   FS2602B | 91 | 0.0
+   FS2503C | 77 | 0.0
+   FS2607A | 85 | 0.0
+   FS2410B | 48 | 0.0
+   FS2607B | 75 | 0.0
+   ... (more than 8 rows)
+
+-- best-seller concentration (events by product, top 3)
+   product_id | events | pct_of_events
+   10846 | 292380 | 14.41
+   10043 | 234310 | 11.54
+   10271 | 93741 | 4.62
+   ... (more than 3 rows)
+   [lines: 17s]
+
+==================== refs
+
+-- products: rows and duplicate ids
+   rows | ids
+   1200 | 1200
+
+-- order lines whose product is not in the catalogue
+   lines
+   0
+
+-- events whose product is not in the catalogue (product present)
+   events
+   0
+
+-- cities and channels seen on order lines
+   channel | lines
+   web | 47669
+   app | 43897
+   whatsapp | 10161
+
+-- order-line cities
+   city | lines
+   Accra | 39043
+   Kumasi | 17030
+   Tema | 10177
+   Takoradi | 6879
+   Tamale | 6067
+   Lagos | 5028
+   Ho | 4783
+   Cape Coast | 4701
+   Sunyani | 4112
+   Koforidua | 3907
+   [refs: 10s]
+
+==================== corr
+
+-- corrections list: rows, distinct keys, unparseable lines
+   rows | distinct_keys | corrupt_lines | raised_on
+   35 | 33 | 0 | 2026-09-18
+
+-- corrections by reason
+   reason | rows
+   customer complaint refund | 5
+   promo discount not recorded on app orders | 30
+
+-- exact duplicate rows in the list
+   duplicated_keys | surplus_rows
+   2 | 2
+
+-- corrections whose order line does not exist, by reason
+   reason | rows
+   customer complaint refund | 5
+
+-- corrections that match a line: recorded discount, and agreement with the promo rate
+   reason | matched | recorded_discount_zero | equals_promo_rate_times_total | promos | channels
+   promo discount not recorded on app orders | 30 | 30 | 30 | FS2603A | app
+   [corr: 3s]
+
+==================== corrstatus
+
+-- status of lines Finance corrects (promo-discount reason only)
+   status | lines | correction_ghs
+   cancelled | 5 | 330.50
+   delivered | 21 | 1696.50
+   returned | 2 | 182.00
+
+-- corrected lines: total and gross value of the affected promotion
+   promo_code | promo_lines | gross_ghs | discount_recorded_ghs
+   FS2603A | 62 | 22440.21 | 3401.23
+   [corrstatus: 4s]
+
+==================== corrmismatch
+
+-- corrections that do not equal promo rate x line total
+   order_id | line_no | finance_says | rate_says | diff | quantity | unit_price_ghs | discount_pct | status
+
+-- duplicate correction keys: do the copies agree?
+   order_id | line_no | copies | distinct_values | distinct_reasons
+   KK-1039427 | 1 | 2 | 1 | 1
+   KK-1039424 | 2 | 2 | 1 | 1
+
+-- the 5 refund rows
+   order_id | line_no | correct_discount_ghs | reason | raised_on | _corrupt_record | _src_file
+   KK-94277295 | 1 | 100.00 | customer complaint refund | 2026-09-18 |  | file:/home/jovyan/data/dev/corrections/finance_corrections.csv
+   KK-97820888 | 1 | 346.00 | customer complaint refund | 2026-09-18 |  | file:/home/jovyan/data/dev/corrections/finance_corrections.csv
+   KK-97696443 | 1 | 372.00 | customer complaint refund | 2026-09-18 |  | file:/home/jovyan/data/dev/corrections/finance_corrections.csv
+   KK-92266425 | 1 | 198.00 | customer complaint refund | 2026-09-18 |  | file:/home/jovyan/data/dev/corrections/finance_corrections.csv
+   KK-91950602 | 1 | 120.00 | customer complaint refund | 2026-09-18 |  | file:/home/jovyan/data/dev/corrections/finance_corrections.csv
+   [corrmismatch: 2s]
+
+==================== promos
+
+-- promotions: count by kind
+   kind | promos
+   day-long (all categories) | 2
+   flash | 72
+
+-- promotions whose windows overlap another
+   a | b | a_start | a_end | b_start | b_end
+
+-- promotions unparseable lines
+   rows_with_code | corrupt
+   74 | 0
+   [promos: 1s]
