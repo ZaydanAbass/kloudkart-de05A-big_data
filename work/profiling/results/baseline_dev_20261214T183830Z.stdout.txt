@@ -1,0 +1,9 @@
+ Container resourcesmodule05a-pandas-run-1efa0a2da92a Creating 
+ Container resourcesmodule05a-pandas-run-1efa0a2da92a Created 
+reading 9,198 files from /home/jovyan/data/dev/clickstream
+reading 25 files from /home/jovyan/data/dev/orders
+loaded 2,165,073 events and 106,023 order lines in 44s
+wrote 74 promotions to /home/jovyan/work/baseline_report.csv in 46s
+CGROUP_PEAK_BYTES=1539244032
+CGROUP_LIMIT_BYTES=2147483648
+CGROUP_OOM_KILLS=0
