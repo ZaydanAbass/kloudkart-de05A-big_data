@@ -1,0 +1,5 @@
+dataset=dev
+exit_code=0   (137 = killed for running out of memory)
+wall_seconds=53
+peak_memory_mib=1134   (limit: 2048 MiB, 2 CPUs)
+samples=9

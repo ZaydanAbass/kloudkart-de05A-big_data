@@ -1,0 +1,10 @@
+utc_time,container,mem_usage,cpu_percent
+18:12:31,resourcesmodule05a-pandas-run-ba8b1847f323,62.33MiB / 2GiB,108.85%
+18:12:35,resourcesmodule05a-pandas-run-ba8b1847f323,79.95MiB / 2GiB,134.56%
+18:12:41,resourcesmodule05a-pandas-run-ba8b1847f323,97.99MiB / 2GiB,166.18%
+18:12:46,resourcesmodule05a-pandas-run-ba8b1847f323,118.9MiB / 2GiB,140.09%
+18:12:50,resourcesmodule05a-pandas-run-ba8b1847f323,136.5MiB / 2GiB,163.14%
+18:12:56,resourcesmodule05a-pandas-run-ba8b1847f323,158.4MiB / 2GiB,138.81%
+18:13:02,resourcesmodule05a-pandas-run-ba8b1847f323,181.4MiB / 2GiB,137.53%
+18:13:07,resourcesmodule05a-pandas-run-ba8b1847f323,617.6MiB / 2GiB,142.76%
+18:13:13,resourcesmodule05a-pandas-run-ba8b1847f323,1.107GiB / 2GiB,99.43%
