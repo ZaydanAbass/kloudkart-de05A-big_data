@@ -13,3 +13,9 @@ work/baseline_report.csv
 
 # Anything that could carry a secret or client data out of the container
 *.log.tmp
+
+# Single-machine comparison: engine installed here by install_duckdb.sh, reproducible from requirements.txt
+work/.pylibs/
+# Generator logs carry the cohort name
+work/profiling/results/generate_scale-*.log
+work/single_machine/out_*.csv
