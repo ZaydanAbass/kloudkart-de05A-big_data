@@ -3,9 +3,10 @@ runtime_report.md can be reproduced with one command.
 
     spark-submit build_curated.py --dataset history --exp listing,single-pass
 
-With no --exp the job behaves as the first version (v1). Every experiment here is
-a change measured against that v1 baseline; an experiment that did not help stays
-in this file, marked, so the failed attempt is not lost. The Spark settings come
+With no --exp the job runs the adopted set (DEFAULT_ON below). ``--exp v1`` switches
+every experiment off and reproduces the first version, the baseline each row of
+runtime_report.md was measured against. An experiment that did not help stays in
+this file, marked, so the failed attempt is not lost. The Spark settings come
 from the visible ``extra_conf`` of the session, never from a shared config file.
 
 Experiments
@@ -17,8 +18,18 @@ single-pass  Find the extra copies of duplicated events from a narrow projection
              (id, arrival, file, row) ONCE, then drop them from the wide read with a
              broadcast anti join. v1 shuffles every column of 108M rows twice (once
              to write, once for the rejects).
+rejects-once Builds on single-pass: the narrow pass also applies the row-local reasons
+             (missing id, unknown type, outside the window), so one small cached
+             result serves the curated table and the rejects table, and the raw files
+             are not scanned again just to list the rejects.
 dist-none    Write events without Iceberg's hash redistribution by month; each task
              writes the months it happens to hold.
+fast-checks  Reconciliation on a numeric key (the ids are 'ev' + digits, verified by a
+             pattern check on every run, with a fallback to the text key), one pass
+             over the curated events for nulls, id shape and lag, and the id counts
+             computed once and shared by the duplicate check and the anti join.
+snappy       Write events and order lines with snappy instead of Iceberg's default
+             zstd: faster to write, larger on disk. A file-layout experiment.
 """
 
 from __future__ import annotations
@@ -26,12 +37,20 @@ from __future__ import annotations
 _CONF = {
     "listing": {"spark.sql.sources.parallelPartitionDiscovery.threshold": "100000"},
 }
-KNOWN = {"listing", "single-pass", "dist-none"}
+KNOWN = {"listing", "single-pass", "rejects-once", "dist-none", "fast-checks", "snappy"}
+# Adopted after measurement (runtime_report.md): rejects-once cut the events step by
+# about 240 s; fast-checks cut the checks by about 35 s and removed their spill.
+# Not adopted: listing (no change), dist-none (slower), snappy (3% faster to write,
+# 17% larger on disk), single-pass (superseded by rejects-once).
+DEFAULT_ON = {"rejects-once", "fast-checks"}
 _active: set[str] = set()
 
 
 def activate(names: str | None) -> None:
-    wanted = {n for n in (names or "").split(",") if n}
+    if names is None:
+        _active.update(DEFAULT_ON)
+        return
+    wanted = {n for n in names.split(",") if n and n != "v1"}
     unknown = wanted - KNOWN
     if unknown:
         raise SystemExit(f"unknown experiment(s) {sorted(unknown)}; known: {sorted(KNOWN)}")
