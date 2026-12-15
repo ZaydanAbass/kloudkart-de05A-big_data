@@ -1,0 +1,10 @@
+label=duck-laptop-history-fixcheck
+where=laptop (limit 2048 MiB, 2 CPUs) dataset=history
+exit_code=0   (137 = killed for running out of memory)
+wall_seconds=412
+peak_memory_mib_exact=2048   (container's own counter)
+oom_kills_recorded_by_kernel=0
+peak_memory_mib_sampled=1867   (docker stats; a floor)
+cpu_percent_mean=104 max=209   (100 = one CPU busy)
+report_rows=74 events_kept=107,493,310 duplicate_copies_dropped=429,495 order_lines_kept=4,658,700 total_seconds=404.1 
+samples=109

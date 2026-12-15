@@ -1,0 +1,8 @@
+label=duck-labbox-history-run1
+where=labbox (limit 6144 MiB, 4 CPUs) dataset=history
+exit_code=0   (137 = killed for running out of memory)
+wall_seconds=252
+peak_memory_mib_sampled=5801   (docker stats; a floor)
+cpu_percent_mean=164 max=437   (100 = one CPU busy)
+report_rows=74 events_kept=107,493,310 duplicate_copies_dropped=429,495 order_lines_kept=4,658,700 total_seconds=248.1 
+samples=71

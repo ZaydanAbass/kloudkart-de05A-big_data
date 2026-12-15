@@ -1,0 +1,1 @@
+Runs single_duck-laptop-*-run1_20261215T11*/T12* were made before a fix: the dark-day set held Timestamps and was compared with dates, so dark days were never excluded from baselines. The timings are valid (that step takes 0.7 s) but the report columns differed from Spark for 3 promotions. Re-run after the fix: see the run2 files.

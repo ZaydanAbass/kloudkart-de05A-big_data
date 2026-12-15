@@ -1,0 +1,10 @@
+label=duck-laptop-scale-0.5-run1
+where=laptop (limit 2048 MiB, 2 CPUs) dataset=scale-0.5
+exit_code=0   (137 = killed for running out of memory)
+wall_seconds=188
+peak_memory_mib_exact=2048   (container's own counter)
+oom_kills_recorded_by_kernel=0
+peak_memory_mib_sampled=2000   (docker stats; a floor)
+cpu_percent_mean=117 max=207   (100 = one CPU busy)
+report_rows=74 events_kept=53,766,542 duplicate_copies_dropped=215,415 order_lines_kept=2,329,258 total_seconds=179.8 
+samples=49

@@ -1,0 +1,13 @@
+dataset=history threads=4 memory_limit=5000MB id_buckets=1
+  reference data                         0.2s
+  events: find repeated ids             22.6s
+  events: pick the copies to drop       64.9s
+  events: hourly counts                144.8s
+  events: first purchase per order      10.8s
+  order lines: clean and correct         3.7s
+  promotion windows                      0.7s
+  window metrics                         0.3s
+  assemble report                        0.0s
+report_rows=74 events_kept=107,493,310 duplicate_copies_dropped=429,495 order_lines_kept=4,658,700
+total_seconds=248.1
+wrote /home/jovyan/work/single_machine/out_history.csv

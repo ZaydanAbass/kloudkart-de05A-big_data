@@ -1,0 +1,8 @@
+label=duck-labbox-scale-2.0-run1
+where=labbox (limit 6144 MiB, 4 CPUs) dataset=scale-2.0
+exit_code=0   (137 = killed for running out of memory)
+wall_seconds=409
+peak_memory_mib_sampled=5951   (docker stats; a floor)
+cpu_percent_mean=224 max=436   (100 = one CPU busy)
+report_rows=74 events_kept=215,137,995 duplicate_copies_dropped=863,142 order_lines_kept=9,318,787 total_seconds=401.1 
+samples=115

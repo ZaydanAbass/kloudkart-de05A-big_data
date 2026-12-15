@@ -1,0 +1,13 @@
+dataset=scale-2.0 threads=4 memory_limit=5000MB id_buckets=1
+  reference data                         0.2s
+  events: find repeated ids             56.3s
+  events: pick the copies to drop       98.9s
+  events: hourly counts                222.1s
+  events: first purchase per order      15.2s
+  order lines: clean and correct         7.4s
+  promotion windows                      0.6s
+  window metrics                         0.4s
+  assemble report                        0.0s
+report_rows=74 events_kept=215,137,995 duplicate_copies_dropped=863,142 order_lines_kept=9,318,787
+total_seconds=401.1
+wrote /home/jovyan/work/single_machine/out_scale-2.0.csv

@@ -1,0 +1,30 @@
+ Container resourcesmodule05a-pandas-run-18a22bc5771c Creating 
+ Container resourcesmodule05a-pandas-run-18a22bc5771c Created 
+dataset=scale-2.0 threads=2 memory_limit=1500MB id_buckets=4
+  reference data                         0.1s
+  events: find repeated ids            139.0s
+Traceback (most recent call last):
+  File "/home/jovyan/work/single_machine/promo_report_duckdb.py", line 305, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/jovyan/work/single_machine/promo_report_duckdb.py", line 145, in main
+    con.execute(f"""CREATE TABLE losers AS
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        SELECT src_file, row_idx FROM (
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+          FROM ({narrow}) SEMI JOIN dup_ids USING (event_id))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        WHERE rn > 1""")
+        ^^^^^^^^^^^^^^^^
+_duckdb.OutOfMemoryException: Out of Memory Error: failed to pin block of size 256.0 KiB (1.3 GiB/1.3 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+CGROUP_PEAK_BYTES=2147483648
+CGROUP_OOM_KILLS=0
+
