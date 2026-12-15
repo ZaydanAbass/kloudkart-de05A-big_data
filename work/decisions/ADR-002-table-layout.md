@@ -1,0 +1,68 @@
+# ADR-002: Keep events by month, move order lines to days in place, and re-lay-out only the last 90 days
+
+- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Date:** 2026-12-15
+- **Decision owner:** (the learner's name, added on adoption)
+
+## Context
+
+The curated tables were first built with the layout in `tables.py`: events and order lines partitioned by month, rejects by source and month, compression and target file size left at Iceberg's defaults. Part-way through the lab the requirements moved (lab brief, as quoted in the A-to-Z checklist, Phase 4): analysts mostly ask about the last 90 days "by day and by category", and Finance wants every corrected line to say why it was corrected. Both changes "land on the tables you already have, without rebuilding two years of history". The Learning Path (mid-lab chapter) calls the rebuild "the wrong answer… and the tempting one" and says a partial rewrite of the hot 90 days is legitimate if it is argued in an ADR with its cost.
+
+- **The table today:** 5,089,479 order lines; 728 distinct order days; 4 categories (`work/profiling/results/state_history_after_v3_rebuild.txt`). Events: 107,493,310 rows in 25 monthly files of about 66 MB (1,652.5 MB in all).
+- **Constraint:** the history was already built and corrected when the change arrived, so the change had to be made on the live table, with the old state still readable.
+- **Open:** how Lab 5B will query these tables is not in the 05A material I read **[Open question]**. The layout below is chosen for the 05A question (last 90 days, by day and category), not for a streaming reader.
+
+## Decision
+
+1. **Events stay partitioned by month.** Nothing in the brief asks otherwise, and a month is the unit the one-month reprocess replaces.
+2. **Order lines move from months to days** with one metadata operation (`REPLACE PARTITION FIELD months(order_ts) WITH days(order_ts)`). Older files keep their monthly layout; every later write is by day. Partitioning is by day only; category is not a partition field.
+3. **`correction_reason` is added as a column in place** (metadata only) and **backfilled for the 1,884 lines Finance has already corrected**, with one merge that sets Finance's own reason text. It stays null on every other line. A check on every run asserts both directions.
+4. **The files of the last 90 days are re-laid-out by day** (a bounded rewrite of the 3 monthly files that hold them), counted back from the newest order line, window length a setting (`KK_HOT_WINDOW_DAYS`).
+5. Compression and target file size stay at Iceberg's defaults. Before and after, the old state stays readable through the tags `midlab_before` and `midlab_after` (and `finance_corrections_before` / `_after` from the earlier change).
+
+## Alternatives considered
+
+### Alternative A: keep order lines partitioned by month
+
+- **How it would work:** make no layout change; analysts filter on `order_ts` and Iceberg prunes to the months.
+- **Why it is attractive:** fewer, larger files (24 instead of 728), and on this volume it is as fast or faster: the warm median of the day-and-category query over the last 90 days is 0.90 s on the monthly layout against 1.23 s on the daily one (`window_query_timing_history.txt`).
+- **Why rejected:** the brief asks for the change, and the monthly layout reads a whole month to find a week: for the last 7 days it must open 1 file of 256,672 lines to find 56,603 (22% of what is read). One bad day cannot be replaced without replacing its month. I do not claim the daily layout is faster: for 7 days the warm median is 0.27 s against 0.33 s (inside the noise, 0.23 to 0.47 s), and for 30 and 90 days it is slower.
+
+### Alternative B: rebuild the whole history in the new layout
+
+- **How it would work:** change `tables.py` and run the full rebuild.
+- **Why it is attractive:** the table ends fully consistent in one layout, with no mixed state to reason about.
+- **Why rejected:** it is the answer the Learning Path warns against, it costs a full rebuild (1,043 s cold on the new layout, with the machine unusable for other work) and it replaces the table rather than evolving it, which is what the format is for. The metadata change took 0.05 s on the full history and made no snapshot. I did run one full rebuild afterwards, but to re-measure the 20-minute target, not to make the change: it reproduced all 48 monthly fingerprints exactly and, as a side effect, left the table entirely in day files.
+
+### Alternative C: partition by day and category
+
+- **How it would work:** add `category` as a second partition field.
+- **Why it is attractive:** it matches the wording "by day and by category".
+- **Why rejected (computed, not run):** there are 4 categories and every category has orders on every day, so it would split the 728 day files into 2,912 files of about 1,750 lines each, a few tens of kilobytes. The day files are already small (median 129 KB, 6,700 lines; smallest 71 KB). I read "by day and category" as how analysts group the query, which a day partition serves, and category as a filter that Parquet's column statistics can prune inside a day file. I did not measure that pruning.
+
+### Alternative D: change the partitioning only, leave all existing files as they are
+
+- **How it would work:** do only the metadata operations the Learning Path shows; new writes are daily, old data stays monthly forever.
+- **Why it is attractive:** no data file is rewritten at all, which is the strict reading of "no rebuild".
+- **Why rejected, with doubt:** the common question reads the last 90 days, and those files would stay monthly until the next write touches them. The re-layout of the 3 monthly files in the window cost 9.3 s on the full history and replaced 3 files with 92. For the 7- and 30-day windows it removes the over-read (22% to 100% of lines read useful for 7 days). For the 90-day window the monthly layout was already 98% useful (774,684 lines opened for 759,730 needed), so the rewrite buys almost nothing there, and no wall-time gain was measured. It is a small, cheap choice with little measured benefit; I made it so that every window up to 90 days is read exactly, and it is the first thing to drop if it is judged not worth its files.
+
+### Alternative E: leave `correction_reason` null on rows that were already corrected
+
+- **How it would work:** add the column and fill it only on future corrections (the Learning Path example is "added, not backfilled").
+- **Why it is attractive:** no data file is touched; old rows read null, which the Learning Path calls correct for rows that were not corrected.
+- **Why rejected:** the 1,884 FS2603A lines already were corrected. Leaving their reason null would show them as corrected-without-reason, which is exactly what Finance asked to end. The cost is one rewritten file: the backfill replaced the March 2026 file (233,853 lines) with 31 daily files and left 23 files untouched (`midlab_history_file_proof_from_tags.txt`). A merge that writes delete files instead of rewriting the file was not tried.
+
+## Consequences
+
+- **What this buys:** the change landed on the live table with the old state intact and checked. Partition change 0.05 s, column add 0.09 s, backfill 7.7 s, re-layout 9.3 s; snapshots 14 before the metadata steps and 14 after; row count and money totals identical (5,089,479 lines, net GHS 6,358,891,762.17); the 90-day result identical (759,730 lines, GHS 923.6 M). The file list before and after the metadata steps is identical (`midlab_history_run1.txt`; the file-level proof is in `midlab_dev_run3_file_proof.txt`, run live on dev, and `midlab_history_file_proof_from_tags.txt`, read from the tags). The old table is readable by time travel to `midlab_before`: 5,089,479 rows without the reason column.
+- **What this costs:** many small files. The daily order lines are 728 files of 97 MB in all, an average of 137 KB. The monthly layout had 24. On dev, the routine compaction job turned the remaining monthly files into day files too (173 files to 728): maintenance will finish the move to days by itself. The one-month reprocess is slower on the new layout, 152, 155 and 155 s against 144, 144 and 148 s before, still under 180 s; the full rebuild took 1,043 s cold against 991 s before, still under 1,200 s (one run only, no warm repeats). The cause of the increase was not isolated: more files and the two new checks are candidates. Bytes scanned were not measured; the evidence is lines and files opened, from file metadata.
+- **What it costs the client if I am wrong:** if analysts' queries are mostly a few days, the daily layout is right and the small files cost little; if they are mostly months, the daily layout is slower for no gain (it already is, at 30 and 90 days). A wrong choice costs seconds per query at this volume, not correctness, and it can be reversed by the same metadata operation.
+- **What would make me revisit this:** the 90-day query becoming slower than a user will tolerate because of file count; table size growing so that days hold far more data (a straight-line reading puts a day file at about 400 KB at three times today's volume, still small); Lab 5B writing to this table by a different key; a measured gain from category pruning.
+
+## What this survives
+
+- **Mixed layouts:** a one-month reprocess works on a table that holds both layouts. On dev it replaced a month in each of the three states (a month with Finance's corrections, a re-laid-out month, a month never touched) with unchanged row counts and every check at zero.
+- **A table built from nothing** gets the day layout and the reason column straight from `tables.py`: on scale 0.03 the 59 corrections were applied with their reason and all checks passed (`midlab_fresh_build_scale-0.03.txt`).
+- **A full rebuild:** the output is identical to before, month by month, over every column (`fingerprint_history_before/after_v3_rebuild.txt`).
+- **Rolling back:** rehearsed on dev; the rollback exposed that the current-snapshot lookup returned the newest commit rather than the head of the branch, fixed in `tables.py`.
+- **Not survived without work:** the snapshot-expiry report in `maintain_tables.py` and `status.py` still rank snapshots by commit time, so after a rollback they would count abandoned snapshots as newest. This is on the backlog.
