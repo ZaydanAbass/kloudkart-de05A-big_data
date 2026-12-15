@@ -15,11 +15,13 @@ the run fails with ``CheckFailed`` so a bad build never looks finished.
 
 from __future__ import annotations
 
+from pyspark import StorageLevel
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 import normalise as N
 import sources
+import tuning
 from config import Settings
 
 
@@ -96,6 +98,10 @@ def _events(spark, cfg, rep: _Report, month: str | None):
     rep.add("events", "curated rows", cur_n, cur_n - raw_n)
     rep.expect(raw_n == cur_n + rej_n, f"events: raw {raw_n} != curated {cur_n} + rejected {rej_n}")
 
+    if tuning.enabled("fast-checks"):
+        _events_fast(spark, cfg, rep, raw, cur, rej)
+        return
+
     # left anti join: raw ids that are not in curated must be exactly the rejected non-duplicates
     dropped = raw.join(cur.select("event_id"), "event_id", "left_anti")
     not_dup = rej.filter(F.col("reason") != N.DUPLICATE_EVENT)
@@ -114,6 +120,59 @@ def _events(spark, cfg, rep: _Report, month: str | None):
     rep.add("events", "longest arrival lag seen (days)", lag or 0, None,
             f"limit {cfg.max_arrival_lag_days}")
     rep.expect((lag or 0) <= cfg.max_arrival_lag_days,
+               f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
+               "a month reprocess would miss late rows")
+
+
+_NUMERIC_ID = r"^(E|ev)(0|[1-9][0-9]{0,17})$"
+
+
+def _odd_id(col):
+    """True for an id that is not 'E' or 'ev' + digits with no leading zero (0 itself is allowed). The two
+    exporters use different prefixes (legacy 'E600716', platform 'ev70590743'). Only ids
+    of these shapes map one-to-one onto a number (digits * 2, plus 1 for 'ev'), so only
+    then is the number a safe key."""
+    return ~F.coalesce(F.col(col).rlike(_NUMERIC_ID), F.lit(False))
+
+
+def _id_key(col: str, numeric: bool):
+    if not numeric:
+        return F.col(col)
+    return (F.regexp_extract(col, r"([0-9]+)$", 1).cast("bigint") * 2
+            + F.when(F.col(col).startswith("ev"), 1).otherwise(0))
+
+
+def _events_fast(spark, cfg, rep: _Report, raw: DataFrame, cur: DataFrame, rej: DataFrame):
+    """Same checks as above, cheaper: one pass over the curated events for nulls, id
+    shape and lag; ids compared as numbers when every id has the expected shape (the
+    text key otherwise); the per-id counts computed once and shared."""
+    s = cur.agg(
+        F.sum(F.when(F.col("event_id").isNull() | F.col("event_ts").isNull() | F.col("event_type").isNull()
+                     | F.col("source_system").isNull(), 1).otherwise(0)).alias("nulls"),
+        F.sum(F.when(_odd_id("event_id"), 1).otherwise(0)).alias("odd_ids"),
+        F.max(F.datediff("ingest_date", F.to_date("event_ts"))).alias("lag")).first()
+    odd_raw = raw.filter(_odd_id("event_id")).count()
+    numeric = (s["odd_ids"] or 0) == 0 and odd_raw == 0
+    key = _id_key("event_id", numeric).alias("k")
+    rep.add("events", "info: id key used in the anti join", 1 if numeric else 0, None,
+            "1 = number (ids are E or ev + digits), 0 = text")
+
+    counts = cur.select(key).groupBy("k").count().persist(StorageLevel.DISK_ONLY)
+    try:
+        dup_ids = counts.filter(F.col("count") > 1).count()
+        dropped = raw.select(key).join(counts.select("k"), "k", "left_anti")
+        not_dup = (rej.filter(F.col("reason") != N.DUPLICATE_EVENT)
+                   .select(F.col("row_key").alias("event_id")).select(key))
+        unexplained = dropped.join(not_dup, "k", "left_anti").count()
+    finally:
+        counts.unpersist()
+    rep.add("events", "anti join: raw ids absent from curated and not rejected", unexplained, None, "must be 0")
+    rep.expect(unexplained == 0, f"events: {unexplained} raw rows are neither curated nor rejected")
+    rep.expect(dup_ids == 0, f"events: {dup_ids} event_id values appear more than once")
+    rep.expect((s["nulls"] or 0) == 0, f"events: {s['nulls']} rows with a null required column")
+    lag = s["lag"] or 0
+    rep.add("events", "longest arrival lag seen (days)", lag, None, f"limit {cfg.max_arrival_lag_days}")
+    rep.expect(lag <= cfg.max_arrival_lag_days,
                f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
                "a month reprocess would miss late rows")
 
