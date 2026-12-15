@@ -20,6 +20,13 @@ Steps, each safe to repeat (a repeat finds nothing to do):
                  same result before and after; invariants on correction_reason;
                  time travel to ``midlab_before`` (and ``midlab_after`` is tagged).
 
+File-level proof (the lab asks for it): the set of data files that hold the table's
+rows is recorded before step 3, after steps 3 and 4a (partition change and new column),
+after the backfill and after the re-layout. Steps 3 and 4a must leave it identical and
+make no snapshot; the backfill and the re-layout name exactly which files they
+replaced. ``--prove-only`` prints the same comparison afterwards from the tags and the
+snapshot history, so it can be shown on a table that was migrated earlier.
+
 The "last N days" are counted back from --as-of, which defaults to the date of the
 newest order line (the history ends on 30 Sep 2026, so "today" is not the anchor).
 """
@@ -39,7 +46,7 @@ from ledger import Ledger
 from spark_session import build_session
 
 DAY_FIELD, MONTH_FIELD = "days(order_ts)", "months(order_ts)"
-BEFORE_TAG, AFTER_TAG = "midlab_before", "midlab_after"
+BEFORE_TAG, AFTER_TAG = "midlab_before", "midlab_after"   # set from --tag-prefix in main()
 
 
 def _spec_fields(spark: SparkSession, table: str) -> list[str]:
@@ -52,6 +59,56 @@ def _spec_fields(spark: SparkSession, table: str) -> list[str]:
         elif seen and str(r["col_name"]).startswith("Part "):
             out.append(r["data_type"])
     return out
+
+
+def _files_of(spark: SparkSession, table: str, snapshot: str | None = None) -> dict:
+    """Data files that hold the table's rows (current, or at a tag/snapshot), with the
+    number of rows each holds. Read from the table itself, so it is what a query sees."""
+    src = f"{table} VERSION AS OF '{snapshot}'" if snapshot else table
+    return {r["_file"]: r["n"] for r in spark.sql(
+        f"SELECT _file, count(*) AS n FROM {src} GROUP BY _file").collect()}
+
+
+def _diff(before: dict, after: dict) -> str:
+    kept = set(before) & set(after)
+    gone, new = set(before) - set(after), set(after) - set(before)
+    return (f"{len(kept)} files untouched, {len(gone)} replaced "
+            f"({sum(before[f] for f in gone):,} rows), {len(new)} written "
+            f"({sum(after[f] for f in new):,} rows)")
+
+
+def _lineage(spark: SparkSession, table: str, tag: str) -> list:
+    """Snapshots between the tagged one and the head of main, oldest first: (id, parent,
+    operation). Found by walking parents back from the head, so snapshots left behind by
+    a rollback (committed later but no longer in the table's history) are not counted."""
+    tagged = _tag_snapshot(spark, table, tag)
+    head = tables.latest_snapshot_id(spark, table)
+    info = {r["snapshot_id"]: (r["parent_id"], r["operation"]) for r in
+            spark.sql(f"SELECT snapshot_id, parent_id, operation FROM {table}.snapshots").collect()}
+    path, cur = [], head
+    while cur is not None and cur != tagged:
+        parent, op = info[cur]
+        path.append((cur, parent, op))
+        cur = parent
+    return list(reversed(path)) if cur == tagged else []
+
+
+def _prove_from_tags(spark: SparkSession, t: str) -> None:
+    before_snap = _tag_snapshot(spark, t, BEFORE_TAG)
+    after_snap = _tag_snapshot(spark, t, AFTER_TAG)
+    print(f"   tags: {BEFORE_TAG} -> {before_snap}; {AFTER_TAG} -> {after_snap}", flush=True)
+    lin = _lineage(spark, t, BEFORE_TAG)
+    first = lin[0] if lin else None
+    print(f"   snapshots after {BEFORE_TAG}: {len(lin)}; the first is {first[2] if first else None} "
+          f"with parent {first[1] if first else None}", flush=True)
+    good = bool(first) and first[1] == before_snap and first[0] == after_snap
+    print(f"   [{'ok' if good else 'FAIL'}] the first snapshot after the old state is the backfill "
+          f"({AFTER_TAG}) and its parent is the old state: the partition change and the new column "
+          f"made no snapshot of their own", flush=True)
+    fb, fa, fn = _files_of(spark, t, BEFORE_TAG), _files_of(spark, t, AFTER_TAG), _files_of(spark, t)
+    print(f"   files in {BEFORE_TAG}: {len(fb)} holding {sum(fb.values()):,} rows", flush=True)
+    print(f"   {BEFORE_TAG} -> {AFTER_TAG} (the backfill): {_diff(fb, fa)}", flush=True)
+    print(f"   {AFTER_TAG} -> now (re-layout and any later runs): {_diff(fa, fn)}", flush=True)
 
 
 def _tag_snapshot(spark: SparkSession, table: str, tag: str) -> int | None:
@@ -131,7 +188,12 @@ def main() -> int:
     ap.add_argument("--as-of", default=None, help="anchor date for the last-N-days window (default: newest order line)")
     ap.add_argument("--dry-run", action="store_true", help="report the state and the plan; change nothing")
     ap.add_argument("--no-relayout", action="store_true", help="skip step 5 (the bounded rewrite of the hot window)")
+    ap.add_argument("--tag-prefix", default="midlab", help="tags are <prefix>_before and <prefix>_after")
+    ap.add_argument("--prove-only", action="store_true",
+                    help="read-only: compare the files before and after from the tags and snapshot history")
     args = ap.parse_args()
+    global BEFORE_TAG, AFTER_TAG
+    BEFORE_TAG, AFTER_TAG = f"{args.tag_prefix}_before", f"{args.tag_prefix}_after"
     cfg = Settings.from_env(dataset=args.dataset)
     spark = build_session(f"kk-evolve-order-lines-{cfg.dataset}")
     spark.sparkContext.setLogLevel("ERROR")
@@ -140,6 +202,11 @@ def main() -> int:
     ident = f"{cfg.namespace}.order_lines"
     run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     print(f"run {run_id} application_id={spark.sparkContext.applicationId}\n{cfg.describe()}", flush=True)
+
+    if args.prove_only:
+        print("\n== file-level proof, from the tags and the snapshot history", flush=True)
+        _prove_from_tags(spark, t)
+        return 0
 
     newest = spark.sql(f"SELECT max(order_ts) FROM {t}").first()[0]
     as_of = dt.date.fromisoformat(args.as_of) if args.as_of else newest.date() + dt.timedelta(days=1)
@@ -169,6 +236,8 @@ def main() -> int:
                         f"(current snapshot {snap}; an existing tag is never moved)")
         print(f"   {r['message']}", flush=True)
 
+    files0, snap0 = _files_of(spark, t), tables.latest_snapshot_id(spark, t)
+
     print("\n== 3. partition by day (metadata only)", flush=True)
     with ledger.step("midlab:partition_by_day", t) as r:
         fields = _spec_fields(spark, t)
@@ -197,6 +266,13 @@ def main() -> int:
                       f"AFTER discount_ghs")
             r["message"] = f"added in {time.perf_counter() - t0:.2f}s (metadata only)"
         print(f"   {r['message']}", flush=True)
+    files1, snap1 = _files_of(spark, t), tables.latest_snapshot_id(spark, t)
+    part_names = spark.table(f"{t}.files").schema["partition"].dataType.names
+    with_day = (spark.sql(f"SELECT count(*) FROM {t}.files WHERE partition.order_ts_day IS NOT NULL").first()[0]
+                if "order_ts_day" in part_names else 0)
+    print(f"   file-level proof, steps 3 and 4a: snapshot {snap0} -> {snap1}; {_diff(files0, files1)}; "
+          f"files with a day value in their partition data: {with_day} (older files show null for the "
+          f"new field, as the lab says they should)", flush=True)
     with ledger.step("midlab:backfill_reason", t) as r:
         todo = spark.sql(f"""SELECT count(*) FROM {fc} c JOIN {t} o
                              ON o.order_id = c.order_id AND o.line_no = c.line_no
@@ -213,6 +289,8 @@ def main() -> int:
             r["message"] = "every corrected line already has its reason"
         print(f"   {r['message']}", flush=True)
     snap_after = tables.latest_snapshot_id(spark, t)
+    files2 = _files_of(spark, t)
+    print(f"   file-level proof, backfill: {_diff(files1, files2)}", flush=True)
     spark.sql(f"ALTER TABLE {t} CREATE TAG IF NOT EXISTS {AFTER_TAG} AS OF VERSION {snap_after}")
     print(f"   tag {AFTER_TAG} -> snapshot {_tag_snapshot(spark, t, AFTER_TAG)} "
           f"(current snapshot {snap_after}; an existing tag is never moved)", flush=True)
@@ -234,6 +312,9 @@ def main() -> int:
                 r["message"] = "no file of the window is still laid out by month; nothing to do"
             print(f"   {r['message']}", flush=True)
 
+    files3 = _files_of(spark, t)
+    print(f"   file-level proof, re-layout: {_diff(files2, files3)}", flush=True)
+
     print("\n== 6. verify", flush=True)
     _report_layout(spark, t, as_of, "after")
     after = _totals(spark, t)
@@ -246,6 +327,7 @@ def main() -> int:
         ok = ok and good
         print(f"   [{'ok' if good else 'FAIL'}] {name}", flush=True)
 
+    check("steps 3 and 4a made no snapshot and replaced no file", snap0 == snap1 and files0 == files1)
     check("row count and money totals unchanged by the migration", before == after)
     check("the last-N-days query returns the same result", q_before == q_after)
     matched = spark.sql(f"SELECT count(*) FROM {fc} c JOIN {t} o ON o.order_id = c.order_id "

@@ -123,6 +123,7 @@ def ensure_tables(spark: SparkSession, cfg: Settings) -> None:
 
 
 def latest_snapshot_id(spark: SparkSession, table: str) -> int | None:
-    row = spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                    f"ORDER BY committed_at DESC LIMIT 1").first()
+    """The table's current snapshot (the head of the main branch). Not the most
+    recently committed one: after a rollback the newest snapshot is no longer current."""
+    row = spark.sql(f"SELECT snapshot_id FROM {table}.refs WHERE name = 'main'").first()
     return row[0] if row else None
