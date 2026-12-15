@@ -1,0 +1,152 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/15 07:32:14 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/15 07:32:17 INFO SparkContext: Running Spark version 4.1.2
+26/12/15 07:32:17 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/15 07:32:17 INFO SparkContext: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/15 07:32:17 INFO ResourceUtils: ==============================================================
+26/12/15 07:32:17 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/15 07:32:17 INFO ResourceUtils: ==============================================================
+26/12/15 07:32:17 INFO SparkContext: Submitted application: kk-maintain-history
+26/12/15 07:32:17 INFO SecurityManager: Changing view acls to: jovyan
+26/12/15 07:32:17 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/15 07:32:17 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/15 07:32:17 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/15 07:32:17 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/15 07:32:17 INFO Utils: Successfully started service 'sparkDriver' on port 40081.
+26/12/15 07:32:17 INFO SparkEnv: Registering MapOutputTracker
+26/12/15 07:32:17 INFO SparkEnv: Registering BlockManagerMaster
+26/12/15 07:32:17 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/15 07:32:17 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/15 07:32:17 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/15 07:32:17 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-65055972-daea-4885-aa62-e04e174bfde6
+26/12/15 07:32:17 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/15 07:32:18 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/15 07:32:18 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/15 07:32:18 INFO SparkContext: Added JAR file:///opt/iceberg/iceberg-spark-runtime-4.1_2.13-1.11.0.jar at spark://1b01b7721d5e:40081/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797319937063
+26/12/15 07:32:18 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/15 07:32:18 INFO ResourceProfile: Limiting resource is cpu
+26/12/15 07:32:18 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/15 07:32:18 INFO SecurityManager: Changing view acls to: jovyan
+26/12/15 07:32:18 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/15 07:32:18 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/15 07:32:18 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/15 07:32:18 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/15 07:32:18 INFO Executor: Starting executor ID driver on host 1b01b7721d5e
+26/12/15 07:32:18 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/15 07:32:18 INFO Executor: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/15 07:32:18 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/15 07:32:18 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@27d97b78 for default.
+26/12/15 07:32:18 INFO Executor: Fetching spark://1b01b7721d5e:40081/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797319937063
+26/12/15 07:32:18 INFO TransportClientFactory: Successfully created connection to 1b01b7721d5e/172.20.0.2:40081 after 40 ms (0 ms spent in bootstraps)
+26/12/15 07:32:18 INFO Utils: Fetching spark://1b01b7721d5e:40081/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to /tmp/spark-b6af6dde-2973-48f7-9ae9-3a1e8419881b/userFiles-d615c8b1-d3e2-4a77-bd1c-25cb218b09cb/fetchFileTemp1156411601088883765.tmp
+26/12/15 07:32:19 INFO Executor: Adding file:/tmp/spark-b6af6dde-2973-48f7-9ae9-3a1e8419881b/userFiles-d615c8b1-d3e2-4a77-bd1c-25cb218b09cb/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to class loader default
+26/12/15 07:32:19 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 36149.
+26/12/15 07:32:19 INFO NettyBlockTransferService: Server created on 1b01b7721d5e:36149
+26/12/15 07:32:19 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/15 07:32:19 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1b01b7721d5e, 36149, None)
+26/12/15 07:32:19 INFO BlockManagerMasterEndpoint: Registering block manager 1b01b7721d5e:36149 with 2.2 GiB RAM, BlockManagerId(driver, 1b01b7721d5e, 36149, None)
+26/12/15 07:32:19 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1b01b7721d5e, 36149, None)
+26/12/15 07:32:19 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1b01b7721d5e, 36149, None)
+26/12/15 07:32:19 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797319938476/events_1_local-1797319938476.zstd
+application_id=local-1797319938476 apply=False
+
+== events
+   before: files=26 size=1937.4MB smallest=34378KB snapshots=1 manifests=1
+   compact: rewritten_files=0 added_files=0
+[maintain:events:compact] 1.3s rows=None snapshot=3734871041007946384
+   manifests: rewritten_manifests=0 added_manifests=0
+[maintain:events:manifests] 0.7s rows=None snapshot=3734871041007946384
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=26 size=1937.4MB smallest=34378KB snapshots=1 manifests=1
+
+== order_lines
+   before: files=24 size=96.0MB smallest=2860KB snapshots=2 manifests=2
+   compact: rewritten_files=0 added_files=0
+[maintain:order_lines:compact] 1.0s rows=None snapshot=6475021754365335643
+   manifests: rewritten_manifests=2 added_manifests=1
+[maintain:order_lines:manifests] 1.5s rows=None snapshot=1509565255602205526
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=24 size=96.0MB smallest=2860KB snapshots=3 manifests=1
+
+== rejects
+   before: files=5 size=2.0MB smallest=2KB snapshots=3 manifests=3
+   compact: rewritten_files=0 added_files=0
+[maintain:rejects:compact] 0.5s rows=None snapshot=3458097286574484068
+   manifests: rewritten_manifests=3 added_manifests=1
+[maintain:rejects:manifests] 1.1s rows=None snapshot=5729438258439160957
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=5 size=2.0MB smallest=2KB snapshots=4 manifests=1
+
+== reconciliation
+   before: files=4 size=0.0MB smallest=2KB snapshots=1 manifests=1
+   compact: rewritten_files=0 added_files=0
+[maintain:reconciliation:compact] 0.5s rows=None snapshot=7560737507608425955
+   manifests: rewritten_manifests=0 added_manifests=0
+[maintain:reconciliation:manifests] 0.4s rows=None snapshot=7560737507608425955
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=4 size=0.0MB smallest=2KB snapshots=1 manifests=1
+
+== finance_corrections
+   before: files=4 size=0.0MB smallest=4KB snapshots=1 manifests=1
+   compact: rewritten_files=0 added_files=0
+[maintain:finance_corrections:compact] 0.4s rows=None snapshot=8578392851542841797
+   manifests: rewritten_manifests=0 added_manifests=0
+[maintain:finance_corrections:manifests] 0.4s rows=None snapshot=8578392851542841797
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=4 size=0.0MB smallest=4KB snapshots=1 manifests=1
+
+== promotion_windows
+   before: files=184 size=0.5MB smallest=2KB snapshots=1 manifests=1
+   compact: rewritten_files=184 added_files=1
+[maintain:promotion_windows:compact] 2.7s rows=None snapshot=7724363118442428420
+   manifests: rewritten_manifests=2 added_manifests=1
+[maintain:promotion_windows:manifests] 1.0s rows=None snapshot=4705497154729514838
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=1 size=0.0MB smallest=14KB snapshots=3 manifests=1
+
+== promotion_performance
+   before: files=1 size=0.0MB smallest=16KB snapshots=1 manifests=1
+   compact: rewritten_files=0 added_files=0
+[maintain:promotion_performance:compact] 0.4s rows=None snapshot=4593003445209460810
+   manifests: rewritten_manifests=0 added_manifests=0
+[maintain:promotion_performance:manifests] 0.4s rows=None snapshot=4593003445209460810
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=1 size=0.0MB smallest=16KB snapshots=1 manifests=1
+
+== products
+   before: files=1 size=0.0MB smallest=19KB snapshots=1 manifests=1
+   compact: rewritten_files=0 added_files=0
+[maintain:products:compact] 0.8s rows=None snapshot=3719709383250304678
+   manifests: rewritten_manifests=0 added_manifests=0
+[maintain:products:manifests] 0.3s rows=None snapshot=3719709383250304678
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=1 size=0.0MB smallest=19KB snapshots=1 manifests=1
+
+== promotions
+   before: files=1 size=0.0MB smallest=4KB snapshots=1 manifests=1
+   compact: rewritten_files=0 added_files=0
+[maintain:promotions:compact] 0.4s rows=None snapshot=8790561538546438541
+   manifests: rewritten_manifests=0 added_manifests=0
+[maintain:promotions:manifests] 0.4s rows=None snapshot=8790561538546438541
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=1 size=0.0MB smallest=4KB snapshots=1 manifests=1
+
+== run_ledger
+   before: files=54 size=0.1MB smallest=2KB snapshots=54 manifests=54
+   compact: rewritten_files=55 added_files=1
+[maintain:run_ledger:compact] 1.6s rows=None snapshot=928079834818733669
+   manifests: rewritten_manifests=3 added_manifests=1
+[maintain:run_ledger:manifests] 0.6s rows=None snapshot=4166838497774879731
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=4 size=0.0MB smallest=2KB snapshots=60 manifests=2

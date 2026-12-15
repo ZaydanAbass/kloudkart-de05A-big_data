@@ -1,0 +1,8 @@
+label=maintenance-run1
+job=maintain_tables.py --dataset history
+exit_code=0
+wall_seconds=100
+peak_memory_mib_sampled=3017   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=303 max=458   (400 = all 4 CPUs busy)
+spark_application=local-1797319938476
+samples=35
