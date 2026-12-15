@@ -31,7 +31,7 @@ The raw exports repeat themselves in three ways, and Finance has sent a list of 
 
 - **How it would work:** mirror the event rule for orders.
 - **Why it is attractive:** one rule for both sources.
-- **Why rejected (measured):** the first export has not yet seen later status changes. Black Friday 2025 would read GHS 18,951,745 (+5.8%), because 2,889 of its pending lines later became cancelled or returned.
+- **Why rejected (measured):** the first export has not yet seen later status changes. Black Friday 2025 would read GHS 18,951,745 (+5.8%). Across the whole of November, 2,889 lines that were pending in the first export became cancelled or returned in the later one (that count is for all 220,811 lines, not Black Friday's alone).
 
 ### Alternative C: drop the re-sent file by name
 
@@ -43,12 +43,12 @@ The raw exports repeat themselves in three ways, and Finance has sent a list of 
 
 - **How it would work:** update the rows in place, or correct them in the export before loading.
 - **Why it is attractive:** one value per line, no extra column.
-- **Why rejected:** Finance needs a before and after, and a correction that cannot be undone cannot be checked. Iceberg keeps both table versions, and the tags protect them from the snapshot clean-up.
+- **Why rejected:** Finance needs a before and after, and a correction that cannot be undone cannot be checked. Iceberg keeps both table versions, and tagged versions are meant to survive the snapshot clean-up (by design; not yet demonstrated, see below).
 
 ## Consequences
 
 - **What this buys:** each rule is stated once and holds for any future month; every excluded row is listed with a reason (429,495 events and 583 out-of-window events; 220,811 order lines; 2 repeats and 5 unmatched correction rows). Reconciliation checks show 0 raw rows missing from both the curated table and the rejects list, for events and for order lines, and 0 curated lines whose discount differs from Finance's correction.
-- **What this costs:** the event rule needs a narrow pass over the ids of all 107.9 M events before the write (its measured cost is in ADR-004). "Latest export wins" is a rule I chose, not one Finance stated.
+- **What this costs:** the event rule needs a narrow pass over the ids of all 107.9 M events before the write (ADR-004 records what the pass costs: the single narrow pass that replaced two wide scans cut the events-only job from 755 s to 578 s in the tuning runs). "Latest export wins" is a rule I chose, not one Finance stated.
 - **What it costs the client if I am wrong:** if Finance ever re-exports a month with older data, the later file would silently replace newer facts. The export timestamp is kept on every line (`exported_at`, `source_export_date`), so the case can be found afterwards.
 - **What would make me revisit this:** an export whose `exported_at` goes backwards for a line already loaded; a re-sent file that carries events absent from the originals; Finance defining which export is authoritative.
 

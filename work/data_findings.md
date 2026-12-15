@@ -9,7 +9,7 @@ The history is usable, but four things in it would have moved a promotion number
 Ranked by what each would have done to a number the client reads:
 
 1. November 2025 orders exported twice: Black Friday 2025 revenue would read +105.8% (GHS 36.9 M instead of 17.9 M).
-2. App order times one hour late (Mar 2025 – Apr 2026): 43 promotions, orders in the window 19.6% too low on average (up to 22.6%), net revenue up to 30.4% too low.
+2. App order times one hour late (Mar 2025 – Apr 2026): 43 promotions, orders in the window 19.6% too low on average (up to 22.6%), net revenue 19.9% too low on average and up to 36.1%.
 3. Two names for the same clickstream actions: 43 of 74 promotions show zero views to a script that knows only the older names.
 4. One reseller is 35.4% of net revenue; for some promotions it is more than half.
 5. Pending orders are never updated: 10–17% of recent monthly revenue is pending; about 9.5% of it is expected not to survive (inference).
@@ -43,18 +43,18 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **What it is:** the export dated 2025-12-02 and the export dated 2026-01-05 both contain every order line of November 2025. The two copies are the same line; only the status can differ.
 - **How I detected it:** counted order lines present in more than one export (`profile_history.txt`, "order lines present in more than one export"), then compared each pair column by column.
 - **Scale:** 220,811 lines (one whole month). 31,012 of the pairs differ, only in status; order time, discount and quantity never differ.
-- **Effect on the client's number:** Black Friday 2025 (28 Nov) net revenue is GHS 17,905,779 counted once. Keeping both exports gives GHS 36,857,524 (**+105.8%**). Keeping only the first export gives GHS 18,951,745 (**+5.8%**), because 2,889 of its pending lines later became cancelled or returned.
+- **Effect on the client's number:** Black Friday 2025 (28 Nov) net revenue is GHS 17,905,779 counted once. Keeping both exports gives GHS 36,857,524 (**+105.8%**). Keeping only the first export gives GHS 18,951,745 (**+5.8%**), because, across the whole month, 2,889 lines that were pending in the first export became cancelled or returned in the later one (that count covers all 220,811 November lines, not only Black Friday's).
 - **What I did about it:** for each order line the latest export wins (`flag_orders` in `normalise.py`); the superseded copies are written to the rejects table with the reason `superseded_by_later_export`. The rule holds for any month that is ever exported twice, not just this one.
 - **Residual risk:** "latest export wins" is a rule I chose. It is right here because the later export only moved lines from pending to a final status. If Finance ever re-exports a month with older data, the rule would keep the older data; the exports carry `exported_at`, so the check would show it.
 - Evidence: `impact_history.txt` (sections D), `profile_history.txt` (orders).
 
 ### F-02: App order times are one hour late — Severity: High
 
-- **What it is:** for every order placed in the app between 1 Mar 2025 and 30 Apr 2026, the recorded order time is 61 minutes after the matching purchase event instead of about a minute (the overall median gap is 48 seconds). Web and WhatsApp orders are unaffected. The offset stops on 1 May 2026 (42 stragglers in May, none after).
-- **How I detected it:** matched every order to its own purchase event in the clickstream (all 2,894,210 orders have exactly one) and looked at the gap by channel and month (`profile_history.txt`, "shift").
+- **What it is:** for every order placed in the app between 1 Mar 2025 and 30 Apr 2026, the recorded order time is 61 minutes after the matching purchase event instead of about a minute. Web and WhatsApp orders are unaffected. The offset applies to orders placed from 1 Mar 2025 to 30 Apr 2026 and then stops. The profile also counts 42 shifted orders recorded in May 2026: they are 30 April orders whose recorded time slipped past midnight.
+- **How I detected it:** matched every order to its own purchase event in the clickstream (all 2,894,210 orders have at least one; there are 5,109,890 purchase events in all, so some orders have several) and looked at the gap by channel and month (`profile_history.txt`, "shift").
 - **Scale:** 724,621 orders, 1,274,179 order lines. 34,420 of those lines move to a different calendar day when the hour is removed.
-- **Effect on the client's number:** every one of the 43 promotions in that period changes. Orders counted in the promotion window are on average **19.6% too low** as recorded (median 20.2%, worst 22.6%). Net revenue is up to **30.4% too low** (FS2506B: GHS 5.60 M recorded against 8.05 M corrected; FS2510A: 25.2 M against 31.6 M). The baseline windows carry the same offset, so part of the error cancels in the lift figure; I did not measure how much.
-- **What I did about it:** the whole-hour offset is measured per order from its own purchase event and removed (`flag_orders`: floor of the gap in whole hours, never below zero). The recorded time is kept next to it as `order_ts_recorded` and the hours removed as `order_ts_shift_hours`, so the correction can be audited or undone. Orders with no purchase event keep their recorded time (none exist; the checks would count them).
+- **Effect on the client's number:** every one of the 43 promotions in that period changes. Orders counted in the promotion window are on average **19.6% too low** as recorded (median 20.2%, worst 22.6%). Net revenue is **19.9% too low** on average and up to **36.1% too low** (FS2602A: GHS 0.24 M recorded against 0.38 M corrected; FS2506A 35.1%; FS2506B, the worst for orders: GHS 5.60 M against 8.05 M, 30.4%). The baseline windows carry the same offset, so part of the error cancels in the lift figure; I did not measure how much.
+- **What I did about it:** the whole-hour offset is measured per order from its own purchase event and removed (`flag_orders`: floor of the gap in whole hours, never below zero). The recorded time is kept next to it as `order_ts_recorded` and the hours removed as `order_ts_shift_hours`, so the correction can be audited or undone. Orders with no purchase event keep their recorded time (none exist in this history; the checks do not count them, so a future one would pass unnoticed: backlog).
 - **Residual risk:** the cause is unknown. **[Assumption]** a payment-gateway or app clock setting; only the whole-hour part is corrected, so any real delay inside the hour is left as recorded.
 - Evidence: `impact_history.txt` (section F), `profile_history.txt` (shift).
 
@@ -95,7 +95,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **Scale:** 1,884 lines; GHS 347,582.51 of discount missing (delivered 307,125.81, returned 29,913.75, cancelled 10,542.95).
 - **Effect on the client's number:** The discount recorded on FS2603A lines, 330,590.75, becomes 678,173.26. Net revenue in the promotion window falls from GHS 2,574,131 to 2,267,005 (**−11.9%**, delivered and pending lines only; cancelled and returned lines were never revenue).
 - **What I did about it:** the corrected discount is applied once, in one visible commit, and the table versions before and after are tagged (`finance_corrections_before`, `finance_corrections_after`), so both states can be queried by time travel. The check "lines whose discount differs from Finance's correction" is zero.
-- **Residual risk:** 1,873 of the 1,886 correction rows equal the promotion rate times the line total; 13 differ by exactly 0.005 and are applied as Finance wrote them. No other promotion shows this fault.
+- **Residual risk:** 1,873 of the 1,886 correction rows that match a line equal the promotion rate times the line total; 13 differ by exactly 0.005 and are applied as Finance wrote them. No other promotion shows this fault.
 - Evidence: `impact_history.txt` (section E), `profile_history_corrmismatch.txt`.
 
 ### F-07: Platform cut-over left two nearly empty days — Severity: Medium
@@ -106,6 +106,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **Effect on the client's number:** a comparison window with no traffic would make a promotion's lift look larger than it is.
 - **What I did about it:** days with fewer than 20% of the median day are detected from the data and the windows on them are excluded, each with the reason `dark_day` in `promotion_windows`.
 - **Residual risk:** the threshold (`KK_DARK_DAY_FRACTION`) is a setting; the two days have no other correct value.
+- Evidence: `profile_history.txt` (events per day around the cut-over); `impact_history.txt` (section W: the three excluded windows are FS2506B +3 weeks, FS2507A +1 week and FS2506C +2 weeks).
 
 ### F-08: December and early January are not ordinary days — Severity: Medium
 
@@ -114,6 +115,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **Effect on the client's number:** comparing a December promotion with late-December days, or a January one with early-December days, measures the season, not the promotion.
 - **What I did about it:** 70 candidate comparison windows from a different regime than their promotion are excluded (`different_seasonal_regime`); 495 are used. Every candidate window is listed with its reason in `promotion_windows`.
 - **Residual risk:** the regime boundaries (1–24 Dec, 1–10 Jan) come from the order counts; **[Assumption]** nothing else comparable happens on other dates.
+- Evidence: `impact_history.txt` (sections J and W: 495 windows used, 70 excluded as a different regime, 16 outside the history, 8 overlapping another promotion, 3 on dark days).
 
 ### F-09: Events arrive up to four days late — Severity: Medium (matters most for 5B)
 
@@ -124,14 +126,14 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **What I did about it:** a month rebuild also reads the following seven days of folders; after each run the longest lag seen is checked against the limit (seen 4 days, limit 7) and the run fails if it is exceeded.
 - **Residual risk:** the seven-day limit is the longest lag in this history, not a guarantee.
 
-### F-10: A re-sent file doubles three days of traffic — Severity: Medium (no promotion affected)
+### F-10: A re-sent file doubles three days of traffic — Severity: Medium (four baselines exposed, none affected)
 
 - **What it is:** `ingest_date=2026-02-16/part-00001-resend.parquet` repeats 429,495 events of 9–13 Feb 2026 whose originals are already loaded.
 - **How I detected it:** counted event ids seen more than once (every one twice) and found that every repeated row also exists in the originals (`profile_history.txt`, "dups").
 - **Scale:** 429,495 events; on 10, 11 and 12 Feb the repeats add 99.8%, 100.0% and 99.9% to the day's events.
-- **Effect on the client's number:** daily traffic for those three days doubles if the file is loaded. No promotion starts in 8–14 Feb 2026, so no promotion number moves.
+- **Effect on the client's number:** daily traffic for those three days doubles if the file is loaded. No promotion *starts* in 8–14 Feb 2026, but four comparison windows (baselines for FS2601C, FS2602C, FS2601B and FS2602A) touch 10–12 Feb and are used, so loading the file would have doubled the traffic in those baselines and moved four lift figures. No curated number moves, only because the duplicate is removed.
 - **What I did about it:** the earliest-arrived copy of an event id is kept; the later copies are rejected with the reason `duplicate_event_id`, whatever the file is called.
-- **Residual risk:** none for this history; any future re-send is handled by the same rule.
+- **Residual risk:** none for this history; any future re-send is handled by the same rule. Evidence: `impact_history.txt` (section C).
 
 ### F-11: Two customer-id conventions — Severity: Low
 
@@ -148,7 +150,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 
 ### F-13: Events outside the two-year window — Severity: Low
 
-- **What it is:** 113 legacy events just before 1 Oct 2024 (folder `year=2024/month=09`) and 470 platform events just after 30 Sep 2026.
+- **What it is:** 113 legacy events dated before 1 Oct 2024 (only 10 of them sit in the folder `year=2024/month=09`) and 470 platform events just after 30 Sep 2026.
 - **What I did about it:** excluded with the reason `outside_history_window`, so month totals at the edges are exact.
 
 ### F-14: Uneven raw files (affects processing time, not a number) — Severity: Low
@@ -163,14 +165,14 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 |---|---|---|
 | 10,773 order lines with price zero (code `FREEGIFT`, quantity 1) | Zero revenue looks like missing data | A free gift is a real sale at no charge; kept, and it adds units but no revenue |
 | All search events have no product | A missing key on 6.8 M rows | A search is not about one product; the field is empty by design in both systems |
-| Legacy timestamps carry no time zone | Could be local time | Ghana is on UTC all year; the median gap of 48 s between unaffected orders and their purchase events confirms it |
+| Legacy timestamps carry no time zone | Could be local time | Ghana is on UTC all year; the median gap of 48 s between an order and its purchase event (over all orders, three quarters of which are unshifted) confirms it |
 | Two exports contain November 2025 | Looks like a mistake in the data | It is a re-export; only the status differs. Handled as F-01 |
 | Anonymous customer is empty in one system and 0 in the other | Looks like two different problems | Two spellings of the same thing (F-11) |
 | 13 corrections differ from rate × total by 0.005 | Looks like a wrong correction | A rounding step on one line; Finance's figure is applied |
 | 191 corrections sit on cancelled or returned lines | A discount on a sale that did not happen | The line was corrected like any other; it never counted as revenue, so no revenue figure moves |
 | December orders per day are 44% above normal | Looks like duplicates | A real seasonal peak (F-08); no duplicate order line exists after the later export wins |
 | 158,061 legacy events sit in the folder of a different month | Looks like misfiled data | Folders are named for when the file was written, not for the event (F-09); events are placed by their own time |
-| No promotion windows overlap | Looks like a missing check | The check ran and found none; the overlap exclusion stays in place for future promotions |
+| No two promotions overlap each other | Looks like a missing check | The check ran and found none between promotions; it does exclude 8 comparison windows that overlap a promotion, and stays in place for future promotions |
 
 ## Could not verify
 
@@ -179,12 +181,12 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 | Whether pending orders ever become delivered, cancelled or returned | They resolve like older lines (about 9.5% do not stay revenue); pending is counted and shown separately | Finance |
 | Whether cancelled and returned lines count as revenue | They do not | Finance |
 | Whether the reseller belongs in promotion performance | Kept and flagged, not removed | Finance and Nana |
-| Why app order times are one hour late for fourteen months, and why it stopped on 1 May 2026 | A gateway or app clock setting; whole hours removed | Whoever runs the app and payment gateway |
+| Why app order times are one hour late for fourteen months, and why it stopped after 30 April 2026 | A gateway or app clock setting; whole hours removed | Whoever runs the app and payment gateway |
 | Why FS2603A recorded no discount on the app | Faults in the promotion engine on the app only; Finance's list is correct | Finance and the app team |
 | Whether the five unmatched complaint refunds belong to lines outside this history | They do; they are not applied | Finance |
 | Whether the 7-day arrival limit holds for future files | It is the longest seen in this history | Whoever runs the exporters |
 | How much of the order-time error cancels in the lift figures | Part of it; not measured | Open |
-| Behaviour at three times today's volume | Extrapolated from measured runs at 0.5, 1.0 and 2.0 (the generator stops at 2.0); see the runtime report | Open |
+| Behaviour at three times today's volume | Extrapolated in a straight line from the measured runs at 1.0 and 2.0 (the generator stops at 2.0); see the runtime report | Open |
 
 ## How to reproduce these figures
 

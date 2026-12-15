@@ -6,11 +6,11 @@
 
 ## Context
 
-For every order placed in the app from 1 March 2025 to 30 April 2026, the recorded order time is one hour later than the time of the same order's purchase event in the clickstream (`data_findings.md`, F-02). The median gap between an order and its purchase event is 48 seconds overall, and 3,640 seconds for the affected app orders; web and WhatsApp orders are never affected.
+For every order placed in the app from 1 March 2025 to 30 April 2026, the recorded order time is one hour later than the time of the same order's purchase event in the clickstream (`data_findings.md`, F-02). The median gap between an order and its purchase event is 48 seconds over all orders (three quarters of which are unaffected), and 3,640 seconds for the affected app orders; web and WhatsApp orders are never affected.
 
-- **Scale:** 724,621 orders, 1,274,179 order lines. All 2,894,210 orders have a purchase event, and no purchase event is without an order.
-- **Why it matters:** promotions run for two hours (flash sales) or a day. For the 43 promotions in the affected period, the orders counted in the promotion window are 19.6% too low on average as recorded (median 20.2%, worst 22.6%), and net revenue up to 30.4% too low. 34,420 lines fall on a different calendar day.
-- **Unknown:** why the offset exists and why it stopped. 42 app orders in May 2026 still carry it; none after.
+- **Scale:** 724,621 orders, 1,274,179 order lines. All 2,894,210 orders have at least one purchase event (5,109,890 purchase events in all, so some orders have several; the rule uses the earliest), and no purchase event is without an order.
+- **Why it matters:** promotions run for two hours (flash sales) or a day. For the 43 promotions in the affected period, the orders counted in the promotion window are 19.6% too low on average as recorded (median 20.2%, worst 22.6%), and net revenue 19.9% too low on average and up to 36.1% (`impact_history.txt`, section F). 34,420 lines fall on a different calendar day.
+- **Unknown:** why the offset exists and why it stopped. By corrected order time the affected orders run from 1 March 2025 to 30 April 2026 and stop cleanly; the 42 shifted orders that the profile counts in May 2026 are 30 April orders recorded after midnight (by recorded time).
 
 ## Decision
 
@@ -22,7 +22,7 @@ For each order, measure how many whole hours its recorded time is later than its
 
 - **How it would work:** `channel = 'app'` and recorded time between 1 March 2025 and 30 April 2026, minus one hour.
 - **Why it is attractive:** simple, and visible in one line of code.
-- **Why rejected:** it hard-codes the start and end dates, which I know only from this history; the end is not clean (42 app orders in May 2026 still carry the offset), and a future change would need a code edit nobody would notice was needed.
+- **Why rejected:** it hard-codes the start and end dates, which I know only from this history, and the cut-off would need an exact time of day, not just a date: an order placed late on 30 April is recorded in May, so a rule written on recorded time would need care at both ends. A future change (a second offset period, or the offset coming back) would also need a code edit that nobody would notice was needed.
 
 ### Alternative B: leave the recorded times and document the error
 
@@ -40,7 +40,7 @@ For each order, measure how many whole hours its recorded time is later than its
 
 - **What this buys:** the correction needs no dates and no channel list. It would also catch the same fault on any other channel or period, and the checks report how many lines were corrected and in which date range (1,274,179 lines, 2025-03-01 to 2026-04-30). The original time stays on the line, so the correction can be audited or undone.
 - **What this costs:** each run joins order lines to the first purchase time of each order; in the full rebuilds the order-line step takes 57 to 68 seconds (four runs). Only whole hours are removed, so a real delay inside the hour stays as recorded. An order with no purchase event keeps its recorded time (none exists in this history).
-- **What it costs the client if I am wrong:** if the extra hour is real (an order that genuinely happened an hour after the purchase event), promotions would be shifted one hour early instead of one hour late. The 48-second median for unaffected orders makes that unlikely, but the cause has not been confirmed by whoever runs the app.
+- **What it costs the client if I am wrong:** if the extra hour is real (an order that genuinely happened an hour after the purchase event), promotions would be shifted one hour early instead of one hour late. The 48-second median gap over all orders, three quarters of which are unaffected, makes that unlikely, but the cause has not been confirmed by whoever runs the app.
 - **What would make me revisit this:** a gap that is not a whole number of hours (the correction would no longer be exact); orders with no purchase event; the owner of the app confirming the clock setting.
 
 ## What this survives

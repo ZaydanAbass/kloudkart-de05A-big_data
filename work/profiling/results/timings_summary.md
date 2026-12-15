@@ -24,7 +24,7 @@ Seconds, with minutes in brackets. Peak memory is the highest docker-stats sampl
 | 1.0 | 1004 (warm median) | 163 | 144 (median) | 6,143 |
 | 2.0 | 1674 | 155 | 191, 202, 204 (median 202) | 6,017 |
 
-Straight-line reading between the measured 1.0 and 2.0 points (an inference, not a measurement):
+Straight-line reading between the measured 1.0 and 2.0 points (an inference, not a measurement). Basis: the single run at 2.0 minus the warm median at 1.0 (the full rebuild: the cold run at 1.0 is left out); two points fix a line but say nothing about whether the real curve bends:
 
 - full rebuild: +670 s per extra 1.0 of volume; 3.0 would take about 2,344 s (39.1 min); crosses 1,200 s at about 1.29×
 - one month: +58 s per extra 1.0; 3.0 would take about 260 s (4.3 min); crosses 180 s at about 1.62×

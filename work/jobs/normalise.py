@@ -172,7 +172,7 @@ def flag_orders(orders: DataFrame, purchases: DataFrame, products: DataFrame,
     The hour offset is measured per order, not assumed: an order recorded N whole
     hours after its own purchase event has N hours removed. Orders with no
     purchase event keep their recorded time (none exist in the current history;
-    the checks count them so a future one is visible)."""
+    the checks do not count them yet, so a future one would not show up: backlog)."""
     latest = Window.partitionBy("order_id", "line_no").orderBy(
         F.col("exported_at").desc(), F.col("export_date").desc(), F.col("_src_file").desc())
     gap_s = F.col("order_ts_recorded").cast("long") - F.col("purchase_ts").cast("long")

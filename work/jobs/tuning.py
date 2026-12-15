@@ -38,8 +38,8 @@ _CONF = {
     "listing": {"spark.sql.sources.parallelPartitionDiscovery.threshold": "100000"},
 }
 KNOWN = {"listing", "single-pass", "rejects-once", "dist-none", "fast-checks", "snappy"}
-# Adopted after measurement (runtime_report.md): rejects-once cut the events step by
-# about 240 s; fast-checks cut the checks by about 35 s and removed their spill.
+# Adopted after measurement (runtime_report.md, ADR-004): rejects-once cut the events-only
+# run by about 170 s (x0 755 s to x7 578 s; 260 s with listing, x5 496 s); fast-checks cut the checks by about 35 s and removed their spill.
 # Not in the adopted set: listing (alone it changed nothing: +29 s; beside the narrow passes it saved
 # 60 s in x3 against x2 and 82 s in x5 against x7, so it is a further gain that the final
 # timings do not include), dist-none (slower), snappy (2.6% faster overall,

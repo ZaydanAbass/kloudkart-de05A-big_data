@@ -97,7 +97,7 @@ def main() -> None:
     slope_month = st.median(m20) - st.median([r["wall"] for r in month_v2])
     full1 = st.median([r["wall"] for r in full_v2[1:]])
     month1 = st.median([r["wall"] for r in month_v2])
-    out += ["Straight-line reading between the measured 1.0 and 2.0 points (an inference, not a measurement):", "",
+    out += ["Straight-line reading between the measured 1.0 and 2.0 points (an inference, not a measurement). Basis: the single run at 2.0 minus the warm median at 1.0 (the full rebuild: the cold run at 1.0 is left out); two points fix a line but say nothing about whether the real curve bends:", "",
             f"- full rebuild: +{slope_full:.0f} s per extra 1.0 of volume; 3.0 would take about "
             f"{s20['wall'] + slope_full:,.0f} s ({mins(s20['wall'] + slope_full)} min); "
             f"crosses 1,200 s at about {1 + (1200 - full1) / slope_full:.2f}×",

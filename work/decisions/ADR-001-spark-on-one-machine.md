@@ -8,7 +8,7 @@
 
 Kloud Kart's analyst runs a Pandas script that is killed on the full history. Nana was told two things: that she needs a cluster, and that a bigger laptop would do. The brief asks whether the job needs distributed processing at today's volume and at three times it, and what the cheaper alternative is.
 
-- **Today's volume, measured:** 107,923,388 clickstream events and 5,310,290 order lines over two years; 4,791 orders a day in the latest quarter (`profile_history.txt`). The brief quotes about 4,000 a day.
+- **Today's volume, measured:** 107,923,388 clickstream events and 5,310,290 order lines over two years; 4,791 orders a day in the latest quarter (`profile_history.txt`). The lab brief text quotes about 4,000 a day.
 - **Targets (brief):** a full rebuild in under 20 minutes and one month reprocessed in under 3, on the lab machine.
 - **Machines (fixed by the brief, limits not raised for any figure below):** Spark container 4 CPUs and 6 GB; "laptop" container 2 CPUs and 2 GB, no swap. There is no cloud budget.
 - **Three times today's volume cannot be generated:** the supplied generator refuses `--scale` above 2.0 (`generate_history.py`, line 847). The largest volume measured is 2.0, and 3.0 is extrapolated from the 1.0 and 2.0 runs.
@@ -33,7 +33,7 @@ Build and run the pipeline on Spark in local mode, with Iceberg tables, on the e
 
 ### Alternative C: DuckDB, one process, no cluster
 
-- **How it would work:** the same promotion report computed straight from the raw files with the same cleaning rules and settings (`work/single_machine/promo_report_duckdb.py`); output checked against the Spark table: all 74 promotions, 17 columns each, identical on the development copy and on the full history (`compare_single_machine_*.txt`).
+- **How it would work:** the same promotion report computed straight from the raw files with the same cleaning rules and settings (`work/single_machine/promo_report_duckdb.py`); output checked against the Spark table: all 74 promotions, 17 columns each, identical on the development copy, at 0.5, on the full history and at 2.0 (`compare_single_machine_*.txt`, each saved from the run that wrote the output file; the DuckDB step that excludes dark-day comparison windows had a bug in the first runs, fixed and re-checked, see `NOTE_single_machine_prefix_runs.txt`).
 - **Why it is attractive:** it is the strongest single-machine design that was tried, and it is fast.
 - **Why rejected:** see the numbers below. It does the report but not the rest of the job: it writes no curated tables, rejects list, reconciliation or time-travel history, and it was not tested as a writer of those tables. On the 2 CPU / 2 GB machine it fails between 1.0 and 2.0.
 
@@ -41,7 +41,7 @@ Build and run the pipeline on Spark in local mode, with Iceberg tables, on the e
 
 - **How it would work:** Spark on several machines.
 - **Why it is attractive:** it is the answer to data that does not fit one machine.
-- **Why rejected (not run, no cloud budget):** every measurement here fits one machine, including twice today's volume. The runs are CPU-bound (mean CPU about 368% of 400%), so a second machine would add cores, but also network shuffles and operating cost. The tuned full rebuild writes 12.6 GB of shuffle data; over a network that cost would be new. Not tested.
+- **Why rejected (not run, no cloud budget):** every measurement here fits one machine, including twice today's volume. The Spark runs kept most of the four cores busy (mean CPU about 368% of 400%), which suggests **[inference]** they are CPU-bound, so a second machine would add cores, but also network shuffles and operating cost. The tuned full rebuild writes 12.6 GB of shuffle data; over a network that cost would be new. Not tested.
 
 ## The numbers
 
@@ -51,11 +51,11 @@ Seconds, with minutes in brackets, from `work/profiling/results/timings_summary.
 |---|---|---|---|---:|
 | Pandas, 2 CPU / 2 GB | scale 0.02 | completes | 51 s | 1,467 (container counter) |
 | Pandas, 2 CPU / 2 GB | scale 0.03 to 0.5, and 1.0 | killed, exit 137 | 39 to 52 s | 1,529 to 2,048 (limit 2,048) |
-| DuckDB, 2 CPU / 2 GB | 0.5 | completes | 188 (3.1 min) | 2,000 |
-| DuckDB, 2 CPU / 2 GB | 1.0 | completes, same answers as Spark | 407 and 412 (6.8, 6.9) | 1,862, 1,867 |
-| DuckDB, 2 CPU / 2 GB | 2.0 | out of memory (also with the id search split in four) | 42 and 232 | 1,637, 1,859 |
-| DuckDB, 4 CPU / 6 GB | 1.0 | completes | 252 (4.2) | 5,801 |
-| DuckDB, 4 CPU / 6 GB | 2.0 | completes | 409 (6.8) | 5,951 |
+| DuckDB, 2 CPU / 2 GB | 0.5 | completes, same answers as Spark (second run, after the fix) | 188 and 192 (3.1, 3.2 min) | 2,000, 1,806 |
+| DuckDB, 2 CPU / 2 GB | 1.0 | completes; same answers as Spark (the 412 s run was compared in the console, the lab-machine run below from the saved file) | 407 and 412 (6.8, 6.9) | 1,862, 1,867 |
+| DuckDB, 2 CPU / 2 GB | 2.0 | stops with DuckDB's own out-of-memory error at its self-set 1,500 MB cap (also with the id search split in four); the kernel recorded no kill | 42 and 232 | 1,637, 1,859 |
+| DuckDB, 4 CPU / 6 GB | 1.0 | completes, same answers as Spark | 252 (4.2) | 5,801 |
+| DuckDB, 4 CPU / 6 GB | 2.0 | completes, same answers as Spark | 409 (6.8) | 5,951 |
 | Spark, 4 CPU / 6 GB, full rebuild with checks | 0.5 | completes, checks pass | 637 (10.6) | 5,829 |
 | Spark, 4 CPU / 6 GB, full rebuild with checks | 1.0 | completes, checks pass | cold 991, warm 1,004 / 1,025 / 953 (16.5 cold, 16.7 warm median) | 6,143 |
 | Spark, 4 CPU / 6 GB, full rebuild with checks | 2.0 | completes, checks pass | 1,674 (27.9) | 6,017 |
@@ -82,7 +82,7 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 
 - **What this buys:** one set of curated, reconciled, queryable tables that Lab 5B reads; time travel for Finance's corrections; no new hardware; a month can be rebuilt in 2.4 minutes today. The same machine copes with twice the volume.
 - **What this costs:** the honest comparison is not flattering. DuckDB produced the same report on the same machine in 4.2 minutes at today's volume against a 16.7-minute Spark rebuild, though it did less. Spark is more to learn and to operate than a script, and is slower on small data. The full rebuild breaks the 20-minute target at about 1.3× today's volume, and the month breaks 3 minutes at about 1.6×.
-- **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes about 39 minutes (inferred), which only matters for recovery; the daily month-sized work takes about 4.3 minutes (inferred). The risk with the least evidence is memory at 3×, where the machine may need more RAM: one bigger machine, not a cluster.
+- **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes about 39 minutes (inferred), which only matters for recovery; a one-month reprocess takes about 4.3 minutes (inferred). The risk with the least evidence is memory at 3×, where the machine may need more RAM: one bigger machine, not a cluster.
 - **What would make me revisit this:** a month reprocess that must finish in under 3 minutes at more than 1.6× today's volume; any run killed for memory on the 6 GB machine; Lab 5B showing that freshness needs more than one machine; a decision to give up Iceberg tables, which removes the reason to keep Spark.
 
 ## What this survives
