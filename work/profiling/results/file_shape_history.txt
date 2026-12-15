@@ -1,0 +1,9 @@
+Shape of the clickstream files under /home/jovyan/data/history/clickstream
+legacy: files=30 total_rows=35,338,244
+  rows per file   min=10 median=1,546,940 max=1,768,825
+  row groups/file min=1 median=2 max=2
+  MB per file     min=0.00 median=31.87 max=36.35
+platform: files=9199 total_rows=72,585,144
+  rows per file   min=1 median=1,339 max=429,495
+  row groups/file min=1 median=1 max=1
+  MB per file     min=0.00 median=0.03 max=6.42

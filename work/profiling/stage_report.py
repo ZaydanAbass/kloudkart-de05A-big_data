@@ -54,17 +54,17 @@ def main() -> None:
         skew = (q[1] / q[0]) if q and q[0] else 0
         rows.append((s["stageId"], s["name"].split("\n")[0][:60], s["numTasks"], s["_wall"],
                      s["inputBytes"], s["outputBytes"], s["shuffleReadBytes"], s["shuffleWriteBytes"],
-                     s["diskBytesSpilled"], skew))
+                     s["diskBytesSpilled"], skew, (q[0] or 0) / 1000, (q[1] or 0) / 1000))
     total_shuffle = sum(s["shuffleWriteBytes"] for s in stages)
     total_spill = sum(s["diskBytesSpilled"] for s in stages)
     lines = [f"# Stages of {args.app_id} ({app['name']})", "",
              f"{len(stages)} completed stages; shuffle written {mb(total_shuffle)} MB in total; "
              f"spilled to disk {mb(total_spill)} MB in total.", "",
-             "| Stage | Name | Tasks | Wall s | Input MB | Output MB | Shuffle read MB | Shuffle write MB | Spill MB | Skew (max/median task) |",
-             "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             "| Stage | Name | Tasks | Wall s | Input MB | Output MB | Shuffle read MB | Shuffle write MB | Spill MB | Median task s | Slowest task s | Skew (max/median task) |",
+             "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for r in rows:
         lines.append(f"| {r[0]} | {r[1]} | {r[2]:,} | {r[3]:,.0f} | {mb(r[4])} | {mb(r[5])} | "
-                     f"{mb(r[6])} | {mb(r[7])} | {mb(r[8])} | {r[9]:.1f} |")
+                     f"{mb(r[6])} | {mb(r[7])} | {mb(r[8])} | {r[10]:.2f} | {r[11]:.1f} | {r[9]:.1f} |")
     out = Path(__file__).resolve().parent / "results" / f"stages_{args.app_id}.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
