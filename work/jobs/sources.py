@@ -20,12 +20,15 @@ import schemas
 from config import Settings
 
 
-def _with_src(df: DataFrame) -> DataFrame:
-    return df.withColumn("_src_file", F.col("_metadata.file_path"))
+def _with_src(df: DataFrame, row_index: bool = False) -> DataFrame:
+    """``_src_file``; with ``row_index`` also the row's position in its file, so a
+    single row can be named exactly as (file, position)."""
+    df = df.withColumn("_src_file", F.col("_metadata.file_path"))
+    return df.withColumn("_row_index", F.col("_metadata.row_index")) if row_index else df
 
 
-def _read_parquet(spark: SparkSession, spec, paths: list[str]) -> DataFrame:
-    return _with_src(spark.read.schema(schemas.struct(spec)).parquet(*paths))
+def _read_parquet(spark: SparkSession, spec, paths: list[str], row_index: bool = False) -> DataFrame:
+    return _with_src(spark.read.schema(schemas.struct(spec)).parquet(*paths), row_index)
 
 
 def month_bounds(month: str) -> tuple[dt.date, dt.date]:
@@ -69,7 +72,7 @@ def read_clickstream(spark: SparkSession, cfg: Settings, check_footers: bool = T
                      month: str | None = None):
     """(legacy, platform) DataFrames; either is None when no file is in scope."""
     files = clickstream_files(cfg, check_footers, month)
-    return tuple(_read_parquet(spark, spec, files[k]) if files[k] else None
+    return tuple(_read_parquet(spark, spec, files[k], row_index=True) if files[k] else None
                  for k, spec in (("legacy", schemas.LEGACY_CLICK), ("platform", schemas.PLATFORM_CLICK)))
 
 

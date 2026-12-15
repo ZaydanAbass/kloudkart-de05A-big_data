@@ -45,7 +45,7 @@ def customer_key(id_col: Column) -> Column:
 # ---------------------------------------------------------------- events -----
 _EVENT_COLUMNS = ["event_id", "session_id", "customer_id", "product_id", "event_type",
                   "event_ts", "price_ghs", "device", "city", "referrer", "order_id",
-                  "app_version", "source_system", "ingest_date", "_src_file"]
+                  "app_version", "source_system", "ingest_date", "_src_file", "_row_index"]
 
 
 def events_legacy(df: DataFrame) -> DataFrame:
@@ -59,7 +59,7 @@ def events_legacy(df: DataFrame) -> DataFrame:
         "device", "city", "referrer", "order_id",
         F.lit(None).cast("string").alias("app_version"),
         F.lit("legacy").alias("source_system"),
-        F.lit(None).cast("date").alias("ingest_date"), "_src_file").select(*_EVENT_COLUMNS)
+        F.lit(None).cast("date").alias("ingest_date"), "_src_file", "_row_index").select(*_EVENT_COLUMNS)
 
 
 def events_platform(df: DataFrame) -> DataFrame:
@@ -70,7 +70,7 @@ def events_platform(df: DataFrame) -> DataFrame:
         "device", "city", "referrer", "order_id", "app_version",
         F.lit("platform").alias("source_system"),
         F.to_date(F.regexp_extract("_src_file", r"ingest_date=(\d{4}-\d{2}-\d{2})", 1)).alias("ingest_date"),
-        "_src_file").select(*_EVENT_COLUMNS)
+        "_src_file", "_row_index").select(*_EVENT_COLUMNS)
 
 
 def flag_events(df: DataFrame, cfg: Settings) -> DataFrame:
@@ -85,6 +85,52 @@ def flag_events(df: DataFrame, cfg: Settings) -> DataFrame:
                         F.when(F.col("event_id").isNull(), MISSING_EVENT_ID)
                         .when(~F.col("event_type").isin(*EVENT_TYPES), UNKNOWN_EVENT_TYPE)
                         .when(F.col("_rn") > 1, DUPLICATE_EVENT)
+                        .when((F.col("event_ts") < start) | (F.col("event_ts") >= end), OUTSIDE_WINDOW)))
+
+
+def duplicate_losers(norm: DataFrame) -> DataFrame:
+    """The extra copies of duplicated event ids, named as (file, row position).
+
+    Same rule as ``flag_events`` (the earliest-arrived copy wins) but computed on a
+    narrow projection, so the shuffle carries a few bytes per row instead of the
+    whole event. The result is tiny (the duplicates only) and is meant to be
+    broadcast."""
+    first = Window.partitionBy("event_id").orderBy(
+        F.col("ingest_date").asc_nulls_first(), F.col("_src_file").asc(), F.col("_row_index").asc())
+    return (norm.select("event_id", "ingest_date", "_src_file", "_row_index")
+            .withColumn("_rn", F.row_number().over(first)).filter(F.col("_rn") > 1)
+            .select("_src_file", "_row_index", F.lit(True).alias("_loser")))
+
+
+def event_rejects_once(norm: DataFrame, cfg: Settings) -> DataFrame:
+    """Every event row to leave out, with its reason, computed in ONE pass over a
+    narrow projection: (file, row position) names the row, the reason follows the
+    same precedence as ``flag_events``. The result is tiny (about 0.4% of the rows),
+    is cached once, and then serves both the anti join that builds the curated table
+    and the rejects table, so the raw files are not scanned a third time for rejects."""
+    first = Window.partitionBy("event_id").orderBy(
+        F.col("ingest_date").asc_nulls_first(), F.col("_src_file").asc(), F.col("_row_index").asc())
+    start, end = F.lit(cfg.history_start).cast("timestamp"), F.lit(cfg.history_end).cast("timestamp")
+    return (norm.select("event_id", "event_type", "event_ts", "ingest_date", "_src_file", "_row_index")
+            .withColumn("_rn", F.row_number().over(first))
+            .withColumn("reject_reason",
+                        F.when(F.col("event_id").isNull(), MISSING_EVENT_ID)
+                        .when(~F.col("event_type").isin(*EVENT_TYPES), UNKNOWN_EVENT_TYPE)
+                        .when(F.col("_rn") > 1, DUPLICATE_EVENT)
+                        .when((F.col("event_ts") < start) | (F.col("event_ts") >= end), OUTSIDE_WINDOW))
+            .filter(F.col("reject_reason").isNotNull())
+            .select("_src_file", "_row_index", "event_id", "event_ts", "reject_reason"))
+
+
+def flag_events_with_losers(df: DataFrame, losers: DataFrame, cfg: Settings) -> DataFrame:
+    """``reject_reason`` as in ``flag_events``, using a broadcast join to the
+    pre-computed duplicate copies instead of a window over the whole table."""
+    start, end = F.lit(cfg.history_start).cast("timestamp"), F.lit(cfg.history_end).cast("timestamp")
+    return (df.join(F.broadcast(losers), ["_src_file", "_row_index"], "left")
+            .withColumn("reject_reason",
+                        F.when(F.col("event_id").isNull(), MISSING_EVENT_ID)
+                        .when(~F.col("event_type").isin(*EVENT_TYPES), UNKNOWN_EVENT_TYPE)
+                        .when(F.col("_loser").isNotNull(), DUPLICATE_EVENT)
                         .when((F.col("event_ts") < start) | (F.col("event_ts") >= end), OUTSIDE_WINDOW)))
 
 
