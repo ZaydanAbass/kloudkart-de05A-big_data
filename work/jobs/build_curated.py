@@ -181,10 +181,18 @@ def step_corrections(spark, cfg, ledger, run_id, month):
             WHERE t.discount_ghs <> c.correct_discount_ghs"""
         r["rows"] = spark.sql(f"SELECT count(*) FROM ({todo_sql})").first()[0]
         if r["rows"]:  # nothing to change -> no commit, no new snapshot
+            before_id = tables.latest_snapshot_id(spark, cfg.table("order_lines"))
             spark.sql(f"""
                 MERGE INTO {cfg.table('order_lines')} t USING ({todo_sql}) s
                 ON t.order_id = s.order_id AND t.line_no = s.line_no
                 WHEN MATCHED THEN UPDATE SET t.discount_ghs = s.correct_discount_ghs""")
+            # Tags keep these two snapshots out of reach of snapshot expiry, so the
+            # before/after of Finance's corrections stays readable by time travel.
+            # IF NOT EXISTS: the first application is the evidence; later runs keep it.
+            after_id = tables.latest_snapshot_id(spark, cfg.table("order_lines"))
+            for tag, snap in (("finance_corrections_before", before_id), ("finance_corrections_after", after_id)):
+                spark.sql(f"ALTER TABLE {cfg.table('order_lines')} CREATE TAG IF NOT EXISTS {tag} "
+                          f"AS OF VERSION {snap}")
 
 
 def step_checks(spark, cfg, ledger, run_id, month):
