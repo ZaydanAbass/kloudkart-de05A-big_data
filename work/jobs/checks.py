@@ -225,6 +225,17 @@ def _order_lines(spark, cfg, rep: _Report, month: str | None):
     rep.add("order_lines", "lines whose discount differs from Finance's correction", stale, None, "must be 0")
     rep.expect(stale == 0, f"order_lines: {stale} corrected lines still carry the old discount")
 
+    # every corrected line says why (Finance's reason), and only corrected lines do
+    reasons = fc.select(*key, F.col("reason").alias("_fin_reason"))
+    no_reason = (cur_all.filter(F.col("discount_ghs") != F.col("discount_recorded_ghs"))
+                 .filter(F.col("correction_reason").isNull()).count())
+    wrong_reason = (cur_all.join(reasons, key, "left")
+                    .filter(~F.col("correction_reason").eqNullSafe(F.col("_fin_reason"))).count())
+    rep.add("order_lines", "corrected lines without a correction_reason", no_reason, None, "must be 0")
+    rep.add("order_lines", "lines whose correction_reason differs from Finance's reason", wrong_reason, None, "must be 0")
+    rep.expect(no_reason == 0, f"order_lines: {no_reason} corrected lines carry no correction_reason")
+    rep.expect(wrong_reason == 0, f"order_lines: {wrong_reason} lines have a correction_reason that is not Finance's")
+
     shifted = (cur.filter(F.col("order_ts_shift_hours") > 0)
                .groupBy("channel").agg(F.count("*").alias("n"), F.min("order_ts").alias("first"),
                                        F.max("order_ts").alias("last")).collect())

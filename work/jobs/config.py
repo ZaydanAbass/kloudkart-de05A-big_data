@@ -50,6 +50,9 @@ _DEFAULT_BASELINE_WEEKS = 4
 # A day with fewer events than this fraction of the median day is "dark" (the
 # storefront cut-over left 2025-07-12/13 almost empty) and is not a baseline.
 _DEFAULT_DARK_DAY_FRACTION = 0.2
+# The window analysts read by day: the last 90 days (lab brief, mid-lab change).
+# evolve_order_lines.py re-lays-out the files of this window by day.
+_DEFAULT_HOT_WINDOW_DAYS = 90
 
 # Table maintenance (decisions to defend in an ADR; none is measured, all are
 # the conservative choice):
@@ -74,6 +77,7 @@ class Settings:
     revenue_statuses: tuple
     baseline_weeks: int
     dark_day_fraction: float
+    hot_window_days: int
     snapshot_retain_last: int
     snapshot_max_age_days: int
     orphan_min_age_hours: int
@@ -94,6 +98,7 @@ class Settings:
                 "KK_REVENUE_STATUSES", _DEFAULT_REVENUE_STATUSES).split(",")),
             baseline_weeks=int(os.environ.get("KK_BASELINE_WEEKS", _DEFAULT_BASELINE_WEEKS)),
             dark_day_fraction=float(os.environ.get("KK_DARK_DAY_FRACTION", _DEFAULT_DARK_DAY_FRACTION)),
+            hot_window_days=int(os.environ.get("KK_HOT_WINDOW_DAYS", _DEFAULT_HOT_WINDOW_DAYS)),
             snapshot_retain_last=int(os.environ.get(
                 "KK_SNAPSHOT_RETAIN_LAST", _DEFAULT_SNAPSHOT_RETAIN_LAST)),
             snapshot_max_age_days=int(os.environ.get(
@@ -151,6 +156,7 @@ class Settings:
             ("revenue_statuses", ",".join(self.revenue_statuses)),
             ("baseline_weeks", self.baseline_weeks),
             ("dark_day_fraction", self.dark_day_fraction),
+            ("hot_window_days", self.hot_window_days),
             ("snapshot_retain_last", self.snapshot_retain_last),
             ("snapshot_max_age_days", self.snapshot_max_age_days),
             ("orphan_min_age_hours", self.orphan_min_age_hours)))

@@ -2,12 +2,16 @@
 
 Layout choices here are the FIRST version, set before anything is measured:
 
-* events and order_lines are partitioned by month. A month holds about 4.5M
-  events or 215k-260k order lines: large enough to avoid the small-file
-  problem the raw feed has (9,000+ files), small enough that a one-month
-  reprocess replaces exactly one partition.
-* Partitioning uses Iceberg's hidden transforms (months(ts)), so queries filter
-  on the timestamp itself and no helper column has to be kept in step.
+* events are partitioned by month. A month holds about 4.5M events: large
+  enough to avoid the small-file problem the raw feed has (9,000+ files), small
+  enough that a one-month reprocess replaces exactly one partition.
+* order_lines were first partitioned by month too. The mid-lab change moved them
+  to days (about 7k-9k lines a day), so analysts can read the last 90 days by
+  day without opening whole months. On the existing tables that change is made
+  by evolve_order_lines.py (a metadata operation, no rebuild); the DDL below is
+  what a table built from nothing gets. See ADR-002.
+* Partitioning uses Iceberg's hidden transforms (months(ts), days(ts)), so queries
+  filter on the timestamp itself and no helper column has to be kept in step.
 * Compression, target file size and sort order are left at Iceberg's defaults
   until the file-layout experiments in runtime_report.md justify a change.
 
@@ -54,6 +58,7 @@ CREATE TABLE IF NOT EXISTS {t} (
   unit_price_ghs        DECIMAL(12,2),
   discount_recorded_ghs DECIMAL(12,2) COMMENT 'as exported',
   discount_ghs          DECIMAL(12,2) COMMENT 'after Finance corrections',
+  correction_reason     STRING    COMMENT 'Finance reason, set on every line that has a correction row; NULL otherwise',
   promo_code            STRING,
   order_ts              TIMESTAMP COMMENT 'UTC, gateway hour offset removed',
   order_ts_recorded     TIMESTAMP COMMENT 'as exported',
@@ -64,7 +69,7 @@ CREATE TABLE IF NOT EXISTS {t} (
   exported_at           TIMESTAMP,
   source_export_date    DATE      COMMENT 'export the line was taken from (latest wins)',
   is_bulk_line          BOOLEAN  
-) USING iceberg PARTITIONED BY (months(order_ts)) {props}"""
+) USING iceberg PARTITIONED BY (days(order_ts)) {props}"""
 
 _REJECTS = """
 CREATE TABLE IF NOT EXISTS {t} (
@@ -110,6 +115,11 @@ def ensure_tables(spark: SparkSession, cfg: Settings) -> None:
     spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {cfg.catalog}.{cfg.namespace}")
     for name, ddl in _DDL.items():
         spark.sql(ddl.format(t=cfg.table(name), props=_PROPS))
+    # CREATE ... IF NOT EXISTS leaves an older table as it was; a table built before
+    # the mid-lab change must be migrated, not written to with the new columns.
+    if "correction_reason" not in spark.table(cfg.table("order_lines")).columns:
+        raise SystemExit(f"{cfg.table('order_lines')} has no correction_reason column: "
+                         "run evolve_order_lines.py on this dataset first")
 
 
 def latest_snapshot_id(spark: SparkSession, table: str) -> int | None:

@@ -202,14 +202,18 @@ def order_lines_out(flagged: DataFrame, cfg: Settings,
     corrections step applies them as a separate, visible commit."""
     lines = flagged.filter(F.col("reject_reason").isNull())
     if corrections is not None:
-        lines = lines.join(corrections.select("order_id", "line_no", "correct_discount_ghs"),
-                           ["order_id", "line_no"], "left")
+        lines = lines.join(
+            corrections.select("order_id", "line_no", "correct_discount_ghs",
+                    F.col("reason").alias("correction_reason")),
+            ["order_id", "line_no"], "left")
     else:
-        lines = lines.withColumn("correct_discount_ghs", F.lit(None).cast(MONEY))
+        lines = (lines.withColumn("correct_discount_ghs", F.lit(None).cast(MONEY))
+                 .withColumn("correction_reason", F.lit(None).cast("string")))
     return lines.select(
         "order_id", "line_no", "customer_id", "product_id", "category", "quantity",
         "unit_price_ghs", "discount_recorded_ghs",
         F.coalesce("correct_discount_ghs", "discount_recorded_ghs").alias("discount_ghs"),
+        "correction_reason",
         "promo_code", "order_ts", "order_ts_recorded", "order_ts_shift_hours", "channel",
         "city", "status", "exported_at", F.col("export_date").alias("source_export_date"),
         (F.col("quantity") >= cfg.bulk_min_qty).alias("is_bulk_line"))
