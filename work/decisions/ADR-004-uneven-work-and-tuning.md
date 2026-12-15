@@ -1,0 +1,73 @@
+# ADR-004: Make the rebuild faster by moving less data, and leave the uneven raw files as they are
+
+- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Date:** 2026-12-15
+- **Decision owner:** (the learner's name, added on adoption)
+
+## Context
+
+The first version of the pipeline missed both targets: a full rebuild took 1,400 s (23.3 minutes) against 1,200, and one month took 197 s median against 180. The raw files are very uneven, and that unevenness shows in the Spark UI.
+
+- **The files** (`file_shape_history.txt`): 9,199 platform files with a median of 1,339 rows and 0.03 MB each, and 30 legacy files with a median of 1.55 M rows and 31.9 MB each. One product (10846) is 14.4% of all events.
+- **The skew:** the scan stage reading them has a median task of 0.31 s and a slowest task of 25.0 s in the tuned full rebuild (81×), and 0.48 s against 39.5 s in the first version (81.5×). The same stage was 137.7× at scale 0.5 and 67.8× at scale 2.0.
+- **Where the time was** (first version, events step run alone, stage report `stages_local-1797348310391.md`): the stage that reads and shuffles every column of the events (195 s, 8.3 GB written), the next shuffle stage (155 s, 200 tasks, 7.4 GB written), and the Iceberg write (148 s, 1,937 MB of output). 17.7 GB were shuffled in total.
+- **The method** (learning path): one hypothesis, one change, measure again, keep the failures. Experiments are switchable by name (`tuning.py`), so each row below can be repeated with one command.
+
+## Decision
+
+Reduce what is shuffled and scanned: find the rows to leave out once, from a narrow projection (id, arrival, file, row position), cache that small result and use it for both the curated table and the rejects table; make the reconciliation checks use a numeric key. Keep Iceberg's default write distribution and compression. Do not redistribute or split the 30 large legacy files.
+
+## What was tried
+
+Full history, 4 CPU / 6 GB, events step only (`--steps events`), seconds, from `work/profiling/results/timings_summary.md`. Each row's hypothesis was written before the run.
+
+| Run | Hypothesis, and what changed | Wall | vs first version | Shuffle written | Held? |
+|---|---|---:|---:|---:|---|
+| x0 | first version, all switches off | 755 | | 17,735 MB | |
+| x1 | Spark lists the 9,199 files again before reading; passing the list will save that | 784 | +3.8% | 17,735 MB | **no, on its own**: no change in shuffle, 29 s slower (see x3, x5 and x7) |
+| x2 | duplicates can be found from a narrow projection, so the wide read need not be shuffled twice | 698 | −7.5% | 8,896 MB | yes |
+| x3 | x1 and x2 together | 638 | −15.5% | 8,896 MB | yes beside x2: 60 s faster than x2 alone (698) |
+| x4 | writing without Iceberg's redistribution by month avoids a shuffle | 664 | −12.1% | 1,454 MB | **no**: far less shuffle, yet slower than x3 (the reason was not investigated) |
+| x5 | one narrow pass can find every row to leave out (id, type, window), so the raw files are not scanned again for the rejects table | 496 | −34.3% | 10,080 MB | yes |
+| x6 | snappy writes faster than zstd | 483 | −36.0% | 10,080 MB | wall −2.6% against x5, but the events table is 2,275 MB against 1,653 MB (+38%): **not adopted** |
+| x7 | control: the adopted narrow pass without the listing switch (x5 minus listing) | 578 | −23.4% | 10,080 MB | x5 is 82 s faster than x7: listing helps beside the narrow pass |
+
+The reconciliation checks, run alone: 429 s with 2,687 MB shuffled and 2,120 MB spilled to disk (first version); 394 s with 1,352 MB shuffled and no spill with the numeric key, one pass over the curated events and shared id counts. Adopted.
+
+The adopted set (`rejects-once` and `fast-checks`) gave the final timings: full rebuild 991 s cold and 1,004 s warm median (shuffle 12.6 GB, spill 456 MB, against 21.5 GB and 2.9 GB for the first full rebuild), one month 144 s. **A correction to my own first reading:** I left `listing` out of the adopted set because x1 alone showed no gain. The later paired runs say otherwise: 60 s in x3 against x2, 82 s in x5 against x7. The full-rebuild timings in this ADR were all measured with the adopted set *without* listing, so they do not include that gain. The run-to-run spread of the full rebuild is 72 s (953 to 1,025 s), so each paired difference is only about one to one and a half times the spread: suggestive, not conclusive. I did not adopt it afterwards, because the final figures at 0.5, 1.0 and 2.0 were taken with the adopted set as it was, and the targets were already met. Why it helps beside the narrow pass but not alone was not investigated.
+
+## Alternatives considered
+
+### Alternative A: split the 30 legacy files, or add partitions, before the scan
+
+- **How it would work:** read the large files in smaller pieces so no single task takes 25 seconds.
+- **Why it is attractive:** it attacks the thing the UI points at: the 81× gap between the median and the slowest task.
+- **Why rejected (reasoned, not run):** there are 30 heavy tasks for 4 cores, so the cores stay busy; the slowest task (25.0 s) is 18% of the stage's wall time (141 s), and it would matter only if it were most of the stage. At 2.0 the stage takes 292 s while the slowest task is 36.1 s (12%): the stage grows with the amount of data, not with the straggler. The stage is the second longest in the run, so at best 141 of 991 seconds (14%) could be saved, and the target was already met with 15% to spare in the slowest run (1,025 s against 1,200). Splitting a file is at most two ways anyway (the legacy files have one or two row groups). **[Inference]** with many more cores than heavy tasks the 25-second task would become the bound; that is not the situation on this machine.
+
+### Alternative B: leave the first version
+
+- **Why it is attractive:** it works, and passes its checks.
+- **Why rejected (measured):** 1,400 s for a full rebuild and 197 s for a month, both over the target.
+
+### Alternative C: snappy compression
+
+- **Why it is attractive:** a small speed gain at no code cost.
+- **Why rejected (measured):** 2.6% faster overall for a 38% larger events table (2,275 against 1,653 MB). The target did not need it.
+
+### Alternative D: write without redistribution
+
+- **Why it is attractive:** it cut the shuffle from 8.9 GB to 1.5 GB.
+- **Why rejected (measured):** it was slower (664 s against 638 s). I do not know why; the number of files written was not measured.
+
+## Consequences
+
+- **What this buys:** both targets met with margin (listing, a possible further gain of about 60 to 80 s on the rebuild, is not included): 16.5 to 17.1 minutes against 20, and 2.4 against 3. Less spill (456 MB against 2,955 MB), so the 6 GB machine runs less close to its edge. Every attempt, including the failed ones, is kept and repeatable (`--exp listing`, `dist-none`, `snappy`).
+- **What this costs:** the scan still has an 81× skew and one 25-second task. Memory still peaks at 6,143 MiB of 6,144 on one full run: the margin is nil. The first version's events step was 501 s; the adopted one is about 302 s, a gain of about 200 s of the 1,000.
+- **What it costs the client if I am wrong:** if the skew matters more than argued, a full rebuild is slower than it needs to be; it is a recovery path, not the daily one. The one-month run, the daily path, is 144 s.
+- **What would make me revisit this:** a full rebuild that no longer fits the target (inferred at about 1.3× today's volume, ADR-001); a machine with many more cores than the 30 heavy tasks; a run killed for memory; a stage in the Spark UI where the slowest task is most of the stage's wall time.
+
+## What this survives
+
+- The same code, unchanged, on 0.5 and on 2.0 times today's data: both complete and pass all checks (637 s and 1,674 s).
+- Repeating: four full rebuilds in 953 to 1,025 s, and three months in 144 to 148 s, on the same machine.
+- It does not survive without further work a doubling of volume inside the 20-minute target (27.9 minutes at 2.0).
