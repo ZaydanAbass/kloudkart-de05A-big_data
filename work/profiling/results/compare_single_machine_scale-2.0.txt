@@ -1,0 +1,2 @@
+compared 74 promotions, 17 columns each
+SAME: every compared figure matches

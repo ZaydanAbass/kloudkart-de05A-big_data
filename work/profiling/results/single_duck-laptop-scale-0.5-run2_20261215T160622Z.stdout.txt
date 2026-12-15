@@ -1,0 +1,17 @@
+ Container resourcesmodule05a-pandas-run-5c35b61c1bdd Creating 
+ Container resourcesmodule05a-pandas-run-5c35b61c1bdd Created 
+dataset=scale-0.5 threads=2 memory_limit=1500MB id_buckets=1
+  reference data                         0.3s
+  events: find repeated ids             31.1s
+  events: pick the copies to drop       47.4s
+  events: hourly counts                 91.7s
+  events: first purchase per order       9.9s
+  order lines: clean and correct         4.5s
+  promotion windows                      0.5s
+  window metrics                         0.3s
+  assemble report                        0.0s
+report_rows=74 events_kept=53,766,542 duplicate_copies_dropped=215,415 order_lines_kept=2,329,258
+total_seconds=185.7
+wrote /home/jovyan/work/single_machine/out_scale-0.5.csv
+CGROUP_PEAK_BYTES=2147483648
+CGROUP_OOM_KILLS=0

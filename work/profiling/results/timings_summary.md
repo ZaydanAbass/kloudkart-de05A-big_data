@@ -77,5 +77,6 @@ Exit code 137 = killed by the kernel for running out of memory. The container co
 | duck-laptop-history-fixcheck | laptop (limit 2048 MiB, 2 CPUs) | history | 0 | 412 (6.9) | 1,867 | 2,048 | 104 |
 | duck-laptop-history-run1 | laptop (limit 2048 MiB, 2 CPUs) | history | 0 | 407 (6.8) | 1,862 | 2,048 | 108 |
 | duck-laptop-scale-0.5-run1 | laptop (limit 2048 MiB, 2 CPUs) | scale-0.5 | 0 | 188 (3.1) | 2,000 | 2,048 | 117 |
+| single_duck-laptop-scale-0.5-run2 | laptop (limit 2048 MiB, 2 CPUs) | scale-0.5 | 0 | 192 (3.2) | 1,806 | 2,048 | 118 |
 | duck-laptop-scale-2.0-b4 | laptop (limit 2048 MiB, 2 CPUs) | scale-2.0 | 1 | 232 (3.9) | 1,859 | 2,048 | 158 |
 | duck-laptop-scale-2.0-run1 | laptop (limit 2048 MiB, 2 CPUs) | scale-2.0 | 1 | 42 (0.7) | 1,637 | 2,048 | 149 |

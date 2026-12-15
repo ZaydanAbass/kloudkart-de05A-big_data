@@ -68,7 +68,9 @@ def main() -> None:
                    sum(CASE WHEN orders_as_recorded <> orders_corrected THEN 1 ELSE 0 END) AS promos_changed,
                    round(avg(abs(orders_as_recorded/orders_corrected - 1))*100, 1) AS mean_abs_error_pct,
                    round(percentile_approx(abs(orders_as_recorded/orders_corrected - 1), 0.5)*100, 1) AS median_abs_error_pct,
-                   round(max(abs(orders_as_recorded/orders_corrected - 1))*100, 1) AS max_abs_error_pct
+                   round(max(abs(orders_as_recorded/orders_corrected - 1))*100, 1) AS max_abs_error_pct,
+                   round(avg(abs(net_as_recorded/net_corrected - 1))*100, 1) AS mean_abs_net_error_pct,
+                   round(max(abs(net_as_recorded/net_corrected - 1))*100, 1) AS max_abs_net_error_pct
             FROM shift_effect WHERE starts_at >= '2025-03-01' AND ends_at < '2026-05-01' AND orders_corrected > 0""")
     show(spark, "F  five largest errors",
          """SELECT promo_code, starts_at, orders_as_recorded, orders_corrected,
@@ -80,6 +82,12 @@ def main() -> None:
          f"""SELECT count(*) AS shifted_lines,
                    sum(CASE WHEN to_date(order_ts) <> to_date(order_ts_recorded) THEN 1 ELSE 0 END) AS lines_on_another_day
             FROM {t('order_lines')} WHERE order_ts_shift_hours > 0""")
+
+    show(spark, "F  the promotion with the largest net revenue error (all promotions in the period)",
+         """SELECT promo_code, round(net_as_recorded) AS net_as_recorded, round(net_corrected) AS net_corrected,
+                   round((net_as_recorded/net_corrected - 1)*100, 1) AS net_error_pct
+            FROM shift_effect WHERE starts_at >= '2025-03-01' AND ends_at < '2026-05-01' AND net_corrected > 0
+            ORDER BY abs(net_as_recorded/net_corrected - 1) DESC""", 3)
 
     # ---- B: the two exporters name event types differently ---------------------
     show(spark, "B  views and cart adds by exporter (a script that knows only page_view/cart_add sees the legacy rows)",
@@ -111,6 +119,10 @@ def main() -> None:
             FROM {t('promotions')} p LEFT JOIN resend_rows r
               ON r.event_ts >= p.starts_at AND r.event_ts < p.ends_at
             WHERE p.starts_at >= '2026-02-08' AND p.starts_at < '2026-02-14' GROUP BY 1,2,3 ORDER BY 3""")
+
+    show(spark, "C  comparison windows (not promotions) that touch the re-sent days 10-12 Feb 2026",
+         f"""SELECT promo_code, offset_weeks, w_start, included, excluded_reason FROM {t('promotion_windows')}
+             WHERE offset_weeks <> 0 AND w_start < '2026-02-13' AND w_end > '2026-02-10' ORDER BY w_start""")
 
     # ---- D: November 2025 exported twice ------------------------------------------
     raw_nov = (spark.read.schema(schemas.struct(schemas.ORDERS_PLATFORM))
@@ -160,6 +172,18 @@ def main() -> None:
              JOIN {t('order_lines')} VERSION AS OF 'finance_corrections_before' b USING (order_id, line_no)
              JOIN {t('order_lines')} o USING (order_id, line_no)
              WHERE a.discount_ghs <> b.discount_ghs GROUP BY o.status ORDER BY 1""")
+
+    # ---- comparison windows ----------------------------------------------------------------
+    show(spark, "W  comparison windows (every offset except the promotion's own): used, or why not",
+         f"""SELECT coalesce(excluded_reason, 'used') AS outcome, count(*) AS windows
+             FROM {t('promotion_windows')} WHERE offset_weeks <> 0 GROUP BY 1 ORDER BY 2 DESC""")
+    show(spark, "W  windows excluded as dark days",
+         f"""SELECT promo_code, offset_weeks, w_start FROM {t('promotion_windows')}
+             WHERE excluded_reason = 'dark_day' ORDER BY w_start""")
+    show(spark, "P  pending part of the Black Friday promotions' net revenue",
+         f"""SELECT promo_code, net_revenue_ghs, of_which_pending_ghs,
+                    round(of_which_pending_ghs * 100.0 / net_revenue_ghs, 1) AS pending_pct
+             FROM {t('promotion_performance')} WHERE promo_code LIKE 'BLACKFRI%' ORDER BY starts_at""")
 
     # ---- pending ---------------------------------------------------------------------
     show(spark, "P  pending share of revenue-status net, last six months and Black Friday windows",

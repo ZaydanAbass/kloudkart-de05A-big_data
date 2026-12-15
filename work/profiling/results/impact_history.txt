@@ -3,33 +3,33 @@ Impact of each fault on the client's numbers (history)
 -- reconciliation table as written by the last checks run
           run_id   scope      source                                                   stage      rows     delta                                          reason
 20261214T195715Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
+20261214T195715Z    full order_lines                                            curated rows   5089479 -220811.0                                            None
 20261214T195715Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
+20261214T195715Z    full order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
 20261214T195715Z    full      events                        excluded: outside_history_window       583    -583.0                          outside_history_window
+20261214T195715Z    full order_lines                  info: hour offset removed, channel app   1274179       NaN                        2025-03-01 .. 2026-04-30
 20261214T195715Z    full      events                                            curated rows 107493310 -430078.0                                            None
 20261214T195715Z    full      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
 20261214T195715Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
 20261214T195715Z    full order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
 20261214T195715Z    full order_lines                                  raw rows (all exports)   5310290       NaN                                            None
 20261214T195715Z    full order_lines                    excluded: superseded_by_later_export    220811 -220811.0                      superseded_by_later_export
-20261214T195715Z    full order_lines                                            curated rows   5089479 -220811.0                                            None
-20261214T195715Z    full order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
-20261214T195715Z    full order_lines                  info: hour offset removed, channel app   1274179       NaN                        2025-03-01 .. 2026-04-30
 20261215T074015Z 2026-02      events                                            curated rows   4419701 -429495.0                                            None
-20261215T074015Z 2026-02      events                               raw rows (both exporters)   4849196       NaN                                            None
-20261215T074015Z 2026-02 order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
-20261215T074015Z 2026-02      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
-20261215T074015Z 2026-02      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
-20261215T074015Z 2026-02 order_lines                  info: hour offset removed, channel app     89883       NaN                        2026-02-01 .. 2026-02-28
 20261215T074015Z 2026-02      events                         longest arrival lag seen (days)         3       NaN                                         limit 7
+20261215T074015Z 2026-02 order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
 20261215T074015Z 2026-02 order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
-20261215T074334Z 2026-02      events                               raw rows (both exporters)   4849196       NaN                                            None
-20261215T074334Z 2026-02      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
-20261215T074334Z 2026-02      events                                            curated rows   4419701 -429495.0                                            None
-20261215T074334Z 2026-02      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
+20261215T074015Z 2026-02      events                               raw rows (both exporters)   4849196       NaN                                            None
+20261215T074015Z 2026-02 order_lines                  info: hour offset removed, channel app     89883       NaN                        2026-02-01 .. 2026-02-28
+20261215T074015Z 2026-02      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
+20261215T074015Z 2026-02      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
 20261215T074334Z 2026-02      events                         longest arrival lag seen (days)         3       NaN                                         limit 7
+20261215T074334Z 2026-02      events                               raw rows (both exporters)   4849196       NaN                                            None
 20261215T074334Z 2026-02 order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
+20261215T074334Z 2026-02      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
 20261215T074334Z 2026-02 order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
+20261215T074334Z 2026-02      events                                            curated rows   4419701 -429495.0                                            None
 20261215T074334Z 2026-02 order_lines                  info: hour offset removed, channel app     89883       NaN                        2026-02-01 .. 2026-02-28
+20261215T074334Z 2026-02      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
 20261215T074644Z 2026-02      events                                            curated rows   4419701 -429495.0                                            None
 20261215T074644Z 2026-02      events                               raw rows (both exporters)   4849196       NaN                                            None
 20261215T074644Z 2026-02      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
@@ -38,54 +38,54 @@ Impact of each fault on the client's numbers (history)
 20261215T074644Z 2026-02 order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
 20261215T074644Z 2026-02 order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
 20261215T074644Z 2026-02 order_lines                  info: hour offset removed, channel app     89883       NaN                        2026-02-01 .. 2026-02-28
-20261215T075010Z    full order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
 20261215T075010Z    full      events                                            curated rows 107493310 -430078.0                                            None
-20261215T075010Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
+20261215T075010Z    full order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
 20261215T075010Z    full      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
-20261215T075010Z    full order_lines                                  raw rows (all exports)   5310290       NaN                                            None
+20261215T075010Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
 20261215T075010Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
+20261215T075010Z    full order_lines                                  raw rows (all exports)   5310290       NaN                                            None
 20261215T075010Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
 20261215T075010Z    full order_lines                    excluded: superseded_by_later_export    220811 -220811.0                      superseded_by_later_export
 20261215T075010Z    full      events                        excluded: outside_history_window       583    -583.0                          outside_history_window
 20261215T075010Z    full order_lines                                            curated rows   5089479 -220811.0                                            None
 20261215T075010Z    full order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
 20261215T075010Z    full order_lines                  info: hour offset removed, channel app   1274179       NaN                        2025-03-01 .. 2026-04-30
-20261215T093242Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
-20261215T093242Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
-20261215T093242Z    full      events                        excluded: outside_history_window       583    -583.0                          outside_history_window
-20261215T093242Z    full      events                                            curated rows 107493310 -430078.0                                            None
-20261215T093242Z    full      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
-20261215T093242Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
 20261215T093242Z    full order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
+20261215T093242Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
 20261215T093242Z    full order_lines                                  raw rows (all exports)   5310290       NaN                                            None
+20261215T093242Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
 20261215T093242Z    full order_lines                    excluded: superseded_by_later_export    220811 -220811.0                      superseded_by_later_export
+20261215T093242Z    full      events                        excluded: outside_history_window       583    -583.0                          outside_history_window
 20261215T093242Z    full order_lines                                            curated rows   5089479 -220811.0                                            None
+20261215T093242Z    full      events                                            curated rows 107493310 -430078.0                                            None
 20261215T093242Z    full order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
+20261215T093242Z    full      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
 20261215T093242Z    full order_lines                  info: hour offset removed, channel app   1274179       NaN                        2025-03-01 .. 2026-04-30
+20261215T093242Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
+20261215T093950Z    full order_lines                    excluded: superseded_by_later_export    220811 -220811.0                      superseded_by_later_export
 20261215T093950Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
+20261215T093950Z    full order_lines                                            curated rows   5089479 -220811.0                                            None
+20261215T093950Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
+20261215T093950Z    full order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
 20261215T093950Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
+20261215T093950Z    full order_lines                  info: hour offset removed, channel app   1274179       NaN                        2025-03-01 .. 2026-04-30
+20261215T093950Z    full order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
 20261215T093950Z    full      events                        excluded: outside_history_window       583    -583.0                          outside_history_window
+20261215T093950Z    full order_lines                                  raw rows (all exports)   5310290       NaN                                            None
 20261215T093950Z    full      events                                            curated rows 107493310 -430078.0                                            None
 20261215T093950Z    full      events                      info: id key used in the anti join         1       NaN 1 = number (ids are E or ev + digits), 0 = text
 20261215T093950Z    full      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
-20261215T093950Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
-20261215T093950Z    full order_lines      anti join: raw keys in neither curated nor rejects         0       NaN                                       must be 0
-20261215T093950Z    full order_lines                                  raw rows (all exports)   5310290       NaN                                            None
-20261215T093950Z    full order_lines                    excluded: superseded_by_later_export    220811 -220811.0                      superseded_by_later_export
-20261215T093950Z    full order_lines                                            curated rows   5089479 -220811.0                                            None
-20261215T093950Z    full order_lines  lines whose discount differs from Finance's correction         0       NaN                                       must be 0
-20261215T093950Z    full order_lines                  info: hour offset removed, channel app   1274179       NaN                        2025-03-01 .. 2026-04-30
-20261215T101037Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
 20261215T101037Z    full      events                                            curated rows 107493310 -430078.0                                            None
-20261215T101037Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
+20261215T101037Z    full      events                               raw rows (both exporters) 107923388       NaN                                            None
 20261215T101037Z    full      events                      info: id key used in the anti join         1       NaN 1 = number (ids are E or ev + digits), 0 = text
-20261215T101037Z    full      events                        excluded: outside_history_window       583    -583.0                          outside_history_window
+20261215T101037Z    full order_lines                    excluded: superseded_by_later_export    220811 -220811.0                      superseded_by_later_export
 20261215T101037Z    full      events anti join: raw ids absent from curated and not rejected         0       NaN                                       must be 0
+20261215T101037Z    full      events                            excluded: duplicate_event_id    429495 -429495.0                              duplicate_event_id
 20261215T101037Z    full      events                         longest arrival lag seen (days)         4       NaN                                         limit 7
 
 -- F  one-hour offset: promotions in the affected period, orders in the window as recorded vs corrected
- promos_in_period  promos_changed  mean_abs_error_pct  median_abs_error_pct  max_abs_error_pct
-               43              43                19.6                  20.2               22.6
+ promos_in_period  promos_changed  mean_abs_error_pct  median_abs_error_pct  max_abs_error_pct mean_abs_net_error_pct max_abs_net_error_pct
+               43              43                19.6                  20.2               22.6                   19.9                  36.1
 
 -- F  five largest errors
 promo_code           starts_at  orders_as_recorded  orders_corrected  orders_error_pct net_as_recorded net_corrected
@@ -98,6 +98,12 @@ promo_code           starts_at  orders_as_recorded  orders_corrected  orders_err
 -- F  lines whose calendar day changes when the hour is removed
  shifted_lines  lines_on_another_day
        1274179                 34420
+
+-- F  the promotion with the largest net revenue error (all promotions in the period)
+promo_code net_as_recorded net_corrected net_error_pct
+   FS2602A          244396        382556         -36.1
+   FS2506A         1411050       2173951         -35.1
+   FS2511A          241622        355508         -32.0
 
 -- B  views and cart adds by exporter (a script that knows only page_view/cart_add sees the legacy rows)
 source_system  event_type   events
@@ -120,6 +126,13 @@ source_system  event_type   events
 
 -- C  promotions that start inside the re-sent days (views, purchases counted twice if the file is kept)
    (no rows)
+
+-- C  comparison windows (not promotions) that touch the re-sent days 10-12 Feb 2026
+promo_code  offset_weeks             w_start  included excluded_reason
+   FS2601C             2 2026-02-11 10:00:00      True            None
+   FS2602C            -2 2026-02-11 18:00:00      True            None
+   FS2601B             4 2026-02-11 21:00:00      True            None
+   FS2602A            -1 2026-02-12 10:00:00      True            None
 
 -- D  the all-category day-long promotions
 promo_code   promo_name  starts_at    ends_at
@@ -154,6 +167,25 @@ before         2574131
 cancelled              116           10542.95
 delivered             1693          307125.81
  returned               75           29913.75
+
+-- W  comparison windows (every offset except the promotion's own): used, or why not
+                  outcome  windows
+                     used      495
+different_seasonal_regime       70
+          outside_history       16
+       overlaps_promotion        8
+                 dark_day        3
+
+-- W  windows excluded as dark days
+promo_code  offset_weeks             w_start
+   FS2506B             3 2025-07-12 18:00:00
+   FS2507A             1 2025-07-12 20:00:00
+   FS2506C             2 2025-07-13 18:00:00
+
+-- P  pending part of the Black Friday promotions' net revenue
+promo_code net_revenue_ghs of_which_pending_ghs pending_pct
+BLACKFRI24     14509223.98          10418622.38        71.8
+BLACKFRI25     17905779.19                 0.00         0.0
 
 -- P  pending share of revenue-status net, last six months and Black Friday windows
   month pending_pct_of_net
