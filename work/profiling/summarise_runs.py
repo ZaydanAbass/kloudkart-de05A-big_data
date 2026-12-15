@@ -71,6 +71,14 @@ def main() -> None:
     out += family(month_v2, "One month, Feb 2026 (target 180 s)", 180)
     out += [""]
 
+    out += ["## Spark after the mid-lab changes (order lines by day, correction_reason, two new checks), full history", "",
+            "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst <= target) |",
+            "|---|---:|---:|---:|---:|---:|---:|---|"]
+    month_v3 = runs("run", r"v3-month-2026-02-run\d")
+    if month_v3:
+        out += family(month_v3, "One month, Feb 2026 (target 180 s)", 180)
+    out += [""]
+
     out += ["## Spark before tuning (first pipeline version)", "",
             "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met |",
             "|---|---:|---:|---:|---:|---:|---:|---|"]

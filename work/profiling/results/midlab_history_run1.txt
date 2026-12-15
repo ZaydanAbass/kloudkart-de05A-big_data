@@ -1,0 +1,40 @@
+run 20261215T174707Z application_id=local-1797356824097
+window: 2026-07-03 .. 2026-10-01 (exclusive), 90 days back from the day after the newest line
+== 1. state before
+   rows=5,089,479 discount=113676706.20 recorded_discount=113329123.69 net=6358891762.17
+   window query (net by day and category): groups=360 lines=759730 net=923622000.25
+   snapshots=14 columns_have_reason=False
+   layout before: spec fields ['months(order_ts)']; files by spec {0: (24, 5089479)}
+   last   7 days: must open 1 of 24 files holding 256,672 lines to find 56,603 lines (22% of what is read)
+   last  30 days: must open 1 of 24 files holding 256,672 lines to find 256,672 lines (100% of what is read)
+   last  90 days: must open 3 of 24 files holding 774,684 lines to find 759,730 lines (98% of what is read)
+== 2. tag the old state
+   tag midlab_before -> snapshot 6962599897823520445 (current snapshot 6962599897823520445; an existing tag is never moved)
+[midlab:tag_before] 0.8s rows=None snapshot=6962599897823520445
+== 3. partition by day (metadata only)
+   0.05s; spec now ['days(order_ts)']
+[midlab:partition_by_day] 0.5s rows=None snapshot=6962599897823520445
+   snapshots 14 -> 14 (a metadata operation makes none); files by spec {0: (24, 5089479)}
+== 4. add correction_reason and backfill it
+   added in 0.09s (metadata only)
+[midlab:add_column] 0.5s rows=None snapshot=6962599897823520445
+   1884 line(s) set in 7.7s
+[midlab:backfill_reason] 10.4s rows=1884 snapshot=7865322422736403665
+   tag midlab_after -> snapshot 7865322422736403665 (current snapshot 7865322422736403665; an existing tag is never moved)
+== 5. re-lay-out the last 90 days by day (bounded rewrite)
+   3 monthly file(s) in the window: rewritten_files=3 added_files=92 in 9.3s
+[midlab:relayout_hot_window] 9.7s rows=None snapshot=258610894924689074
+== 6. verify
+   layout after: spec fields ['days(order_ts)']; files by spec {1: (123, 1008537), 0: (20, 4080942)}
+   last   7 days: must open 7 of 143 files holding 56,603 lines to find 56,603 lines (100% of what is read)
+   last  30 days: must open 30 of 143 files holding 256,672 lines to find 256,672 lines (100% of what is read)
+   last  90 days: must open 90 of 143 files holding 759,730 lines to find 759,730 lines (100% of what is read)
+   rows=5,089,479 discount=113676706.20 recorded_discount=113329123.69 net=6358891762.17
+   [ok] row count and money totals unchanged by the migration
+   [ok] the last-N-days query returns the same result
+   [ok] lines with a reason (1884) = lines Finance corrected (1884)
+   [ok] lines whose discount changed but carry no reason: 0
+   reasons: [('promo discount not recorded on app orders', 1884)]
+   time travel to tag midlab_before: rows=5,089,479; has correction_reason column: False
+   [ok] the old table state is still readable and equal to what it was
+OK

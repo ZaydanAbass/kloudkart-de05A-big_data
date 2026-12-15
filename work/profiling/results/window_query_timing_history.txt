@@ -1,0 +1,10 @@
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+application_id=local-1797356904084 dataset=history as_of=2026-10-01 reps=6
+| Window | Layout | Cold (run 1) s | Warm median s | Warm min s | Warm max s |
+|---|---|---:|---:|---:|---:|
+| last 7 days | monthly (tag) | 3.00 | 0.33 | 0.28 | 0.45 |
+| last 7 days | daily (now) | 0.40 | 0.27 | 0.23 | 0.47 |
+| last 30 days | monthly (tag) | 0.98 | 0.39 | 0.35 | 0.51 |
+| last 30 days | daily (now) | 0.95 | 0.55 | 0.31 | 0.90 |
+| last 90 days | monthly (tag) | 1.68 | 0.90 | 0.81 | 0.95 |
+| last 90 days | daily (now) | 1.59 | 1.23 | 0.94 | 1.76 |
