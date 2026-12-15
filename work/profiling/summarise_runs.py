@@ -116,7 +116,8 @@ def main() -> None:
             ("x3-events-listing+single-pass", "x1 + x2"),
             ("x4-events-listing+single-pass+dist-none", "x3 + no Iceberg redistribution on write"),
             ("x5-events-listing+rejects-once", "listing + rejects-once: one narrow pass finds every row to leave out"),
-            ("x6-events-listing+rejects-once+snappy", "x5 + snappy instead of zstd")]
+            ("x6-events-listing+rejects-once+snappy", "x5 + snappy instead of zstd"),
+            ("x7-events-rejects-once-no-listing", "rejects-once alone: the adopted set's events step, without listing")]
     base_wall = None
     for lab, what in exps:
         r = next(x for x in runs("run", re.escape(lab)))

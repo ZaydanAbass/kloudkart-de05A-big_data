@@ -42,6 +42,7 @@ Each row changes one thing against the row it names. Wall seconds include everyt
 | x4 | x3 + no Iceberg redistribution on write | 664 | -12.1% | 427.1 | 49.8 | 1,454 | 0 | 5,610 |
 | x5 | listing + rejects-once: one narrow pass finds every row to leave out | 496 | -34.3% | 301.9 | 6.1 | 10,080 | 0 | 5,695 |
 | x6 | x5 + snappy instead of zstd | 483 | -36.0% | 292.7 | 3.4 | 10,080 | 0 | 5,188 |
+| x7 | rejects-once alone: the adopted set's events step, without listing | 578 | -23.4% | 333.4 | 4.6 | 10,080 | 0 | 5,503 |
 
 ## Tuning experiment on the reconciliation checks (`--steps checks`)
 
