@@ -1,0 +1,33 @@
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+-- select name, type from lake.kk.order_lines.refs order by name
++--------------------------+------+
+|name                      |type  |
++--------------------------+------+
+|finance_corrections_after |TAG   |
+|finance_corrections_before|TAG   |
+|main                      |BRANCH|
+|midlab_after              |TAG   |
+|midlab_before             |TAG   |
++--------------------------+------+
+
+-- select spec_id, count(*) files, sum(record_count) rows, round(sum(file_size_in_bytes)/1048576,1) mb, round(avg(file_size_in_bytes)/1024) avg_kb from lake.kk.order_lines.files group by 1
++-------+-----+-------+----+------+
+|spec_id|files|rows   |mb  |avg_kb|
++-------+-----+-------+----+------+
+|1      |728  |5089479|97.1|137.0 |
++-------+-----+-------+----+------+
+
+-- select count(*) from lake.kk.order_lines VERSION AS OF 'midlab_before'
++--------+
+|count(1)|
++--------+
+|5089479 |
++--------+
+
+-- select count(*) files, round(sum(file_size_in_bytes)/1048576,1) mb from lake.kk.events.files
++-----+------+
+|files|mb    |
++-----+------+
+|25   |1652.5|
++-----+------+
+

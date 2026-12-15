@@ -1,0 +1,97 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/15 18:46:31 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/15 18:46:34 INFO SparkContext: Running Spark version 4.1.2
+26/12/15 18:46:34 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/15 18:46:34 INFO SparkContext: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/15 18:46:34 INFO ResourceUtils: ==============================================================
+26/12/15 18:46:34 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/15 18:46:34 INFO ResourceUtils: ==============================================================
+26/12/15 18:46:34 INFO SparkContext: Submitted application: kk-build-history
+26/12/15 18:46:34 INFO SecurityManager: Changing view acls to: jovyan
+26/12/15 18:46:34 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/15 18:46:34 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/15 18:46:34 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/15 18:46:34 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/15 18:46:35 INFO Utils: Successfully started service 'sparkDriver' on port 39883.
+26/12/15 18:46:35 INFO SparkEnv: Registering MapOutputTracker
+26/12/15 18:46:35 INFO SparkEnv: Registering BlockManagerMaster
+26/12/15 18:46:35 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/15 18:46:35 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/15 18:46:35 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/15 18:46:35 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-96573a4d-ee97-43ac-b793-78178309098a
+26/12/15 18:46:35 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/15 18:46:35 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/15 18:46:35 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/15 18:46:35 INFO SparkContext: Added JAR file:///opt/iceberg/iceberg-spark-runtime-4.1_2.13-1.11.0.jar at spark://1b01b7721d5e:39883/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797360394534
+26/12/15 18:46:35 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/15 18:46:35 INFO ResourceProfile: Limiting resource is cpu
+26/12/15 18:46:35 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/15 18:46:35 INFO SecurityManager: Changing view acls to: jovyan
+26/12/15 18:46:35 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/15 18:46:35 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/15 18:46:35 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/15 18:46:35 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/15 18:46:36 INFO Executor: Starting executor ID driver on host 1b01b7721d5e
+26/12/15 18:46:36 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/15 18:46:36 INFO Executor: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/15 18:46:36 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/15 18:46:36 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@4e65c85e for default.
+26/12/15 18:46:36 INFO Executor: Fetching spark://1b01b7721d5e:39883/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797360394534
+26/12/15 18:46:36 INFO TransportClientFactory: Successfully created connection to 1b01b7721d5e/172.20.0.2:39883 after 32 ms (0 ms spent in bootstraps)
+26/12/15 18:46:36 INFO Utils: Fetching spark://1b01b7721d5e:39883/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to /tmp/spark-6d25795c-3e18-412c-b26a-061cf2306af5/userFiles-af5405eb-df5f-4239-b2c0-17ce09703964/fetchFileTemp4493274457559850701.tmp
+26/12/15 18:46:36 INFO Executor: Adding file:/tmp/spark-6d25795c-3e18-412c-b26a-061cf2306af5/userFiles-af5405eb-df5f-4239-b2c0-17ce09703964/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to class loader default
+26/12/15 18:46:36 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 38939.
+26/12/15 18:46:36 INFO NettyBlockTransferService: Server created on 1b01b7721d5e:38939
+26/12/15 18:46:36 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/15 18:46:36 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1b01b7721d5e, 38939, None)
+26/12/15 18:46:36 INFO BlockManagerMasterEndpoint: Registering block manager 1b01b7721d5e:38939 with 2.2 GiB RAM, BlockManagerId(driver, 1b01b7721d5e, 38939, None)
+26/12/15 18:46:36 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1b01b7721d5e, 38939, None)
+26/12/15 18:46:36 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1b01b7721d5e, 38939, None)
+26/12/15 18:46:36 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797360395845/events_1_local-1797360395845.zstd
+run 20261215T184639Z scope=full application_id=local-1797360395845 experiments=fast-checks,rejects-once
+dataset = history
+raw_dir = /home/jovyan/data/history
+catalog = lake
+namespace = kk
+history = 2024-10-01 .. 2026-10-01 (exclusive)
+max_arrival_lag_days = 7
+bulk_min_qty = 20
+revenue_statuses = delivered,pending
+baseline_weeks = 4
+dark_day_fraction = 0.2
+hot_window_days = 90
+snapshot_retain_last = 10
+snapshot_max_age_days = 7
+orphan_min_age_hours = 72
+[products] 4.2s rows=1200 snapshot=9103676731143123150
+[promotions] 1.3s rows=74 snapshot=4780374312522564875
+  rows to leave out found once: 430,078
+[events] 309.8s rows=107493310 snapshot=7723740923651936428
+[events_rejects] 3.4s rows=430078 snapshot=484272700642298291
+[order_lines] 68.3s rows=5089479 snapshot=5766128132878176014
+[order_lines_rejects] 27.2s rows=220811 snapshot=5661289632202290899
+[finance_corrections] 11.1s rows=1889 snapshot=1105092886465439938
+[corrections_rejects] 9.8s rows=7 snapshot=5797263696432183081
+[apply_corrections] 3.3s rows=0 snapshot=5766128132878176014
+
+| Source | Stage | Rows | Delta | Reason |
+|---|---|---:|---:|---|
+| events | raw rows (both exporters) | 107,923,388 |  |  |
+| events | excluded: duplicate_event_id | 429,495 | -429,495 | duplicate_event_id |
+| events | excluded: outside_history_window | 583 | -583 | outside_history_window |
+| events | curated rows | 107,493,310 | -430,078 |  |
+| events | info: id key used in the anti join | 1 |  | 1 = number (ids are E or ev + digits), 0 = text |
+| events | anti join: raw ids absent from curated and not rejected | 0 |  | must be 0 |
+| events | longest arrival lag seen (days) | 4 |  | limit 7 |
+| order_lines | anti join: raw keys in neither curated nor rejects | 0 |  | must be 0 |
+| order_lines | raw rows (all exports) | 5,310,290 |  |  |
+| order_lines | excluded: superseded_by_later_export | 220,811 | -220,811 | superseded_by_later_export |
+| order_lines | curated rows | 5,089,479 | -220,811 |  |
+| order_lines | lines whose discount differs from Finance's correction | 0 |  | must be 0 |
+| order_lines | corrected lines without a correction_reason | 0 |  | must be 0 |
+| order_lines | lines whose correction_reason differs from Finance's reason | 0 |  | must be 0 |
+| order_lines | info: hour offset removed, channel app | 1,274,179 |  | 2025-03-01 .. 2026-04-30 |
+
+all checks passed
+done in 1,025.4s

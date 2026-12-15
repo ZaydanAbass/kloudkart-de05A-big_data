@@ -13,6 +13,7 @@ Seconds, with minutes in brackets. Peak memory is the highest docker-stats sampl
 
 | Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst <= target) |
 |---|---:|---:|---:|---:|---:|---:|---|
+| Full rebuild incl. checks (target 1,200 s), cold run only | 1 | 1043 (17.4) | n/a | 1043 (17.4) | 1043 (17.4) | 5,938 | yes |
 | One month, Feb 2026 (target 180 s) | 3 | 152 (2.5) | 155 (2.6) | 155 (2.6) | 155 (2.6) | 5,293 | yes |
 
 ## Spark before tuning (first pipeline version)

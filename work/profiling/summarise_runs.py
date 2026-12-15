@@ -74,6 +74,9 @@ def main() -> None:
     out += ["## Spark after the mid-lab changes (order lines by day, correction_reason, two new checks), full history", "",
             "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst <= target) |",
             "|---|---:|---:|---:|---:|---:|---:|---|"]
+    full_v3 = runs("run", r"v3-full-rebuild-cold-run\d")
+    if full_v3:
+        out += family(full_v3, "Full rebuild incl. checks (target 1,200 s), cold run only", 1200)
     month_v3 = runs("run", r"v3-month-2026-02-run\d")
     if month_v3:
         out += family(month_v3, "One month, Feb 2026 (target 180 s)", 180)
