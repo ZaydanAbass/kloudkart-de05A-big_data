@@ -1,0 +1,8 @@
+label=v1-month-2026-02-run1
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,corrections,checks
+exit_code=0
+wall_seconds=197
+peak_memory_mib_sampled=5526   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=302 max=405   (400 = all 4 CPUs busy)
+spark_application=local-1797320411803
+samples=74
