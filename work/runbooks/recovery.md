@@ -1,0 +1,185 @@
+# Recovery runbook: Kloud Kart history pipeline
+
+Written before any incident drill. Every command below was written against the real jobs in `work/jobs/`
+and is rehearsed on the `dev` copy before it is trusted on `history` (rehearsal results are added to the
+post-mortems, not edited into this file).
+
+Run all commands from the project folder. In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first so the
+`/home/...` paths are not rewritten.
+
+```bash
+export MSYS_NO_PATHCONV=1
+JOB="docker compose exec -T spark spark-submit /home/jovyan/work/jobs"
+```
+
+Use `--dataset dev` to practise and `--dataset history` for the real tables.
+
+## 0. Rules that hold in every incident
+
+1. **Raw exports are never touched.** No step of this runbook edits, moves or deletes a file under
+   `/home/jovyan/data`. Everything is repaired by re-running a job against them.
+2. **One writer at a time.** The catalog is a file-system catalog and is safe for a single writer only.
+   Before any repair confirm nothing is running (section 1, step 2).
+3. **Read first, change second.** Section 1 changes nothing. Do not start a repair until you have read
+   what state the tables are in.
+4. **Tables never half-update.** Each write is one Iceberg commit: a table shows either the old rows or the
+   new rows, never a mixture. A killed write leaves unreferenced files, not a damaged table.
+5. **Write down what you saw** (run id, snapshot ids, counts) before repairing. The post-mortem needs it.
+
+## 1. First ten minutes, for any incident
+
+1. Read the state:
+
+   ```bash
+   $JOB/status.py --dataset history
+   ```
+
+   It prints the last runs from the run ledger, flags any step that **STARTED, NEVER FINISHED**, and shows
+   each table's newest snapshots, row counts and tags.
+2. Confirm nothing is still running. The job runs inside the `spark` container:
+
+   ```bash
+   docker compose exec spark bash -c 'ps -eo pid,etime,args | grep -c "[s]park-submit"'
+   ```
+
+   `0` means no Spark job is running. A job still running is not an incident: wait for it.
+3. Decide which section applies:
+
+   | You see | Go to |
+   |---|---|
+   | A step is `STARTED, NEVER FINISHED`, or the job output stops mid-run | section 2 |
+   | The job stopped at the start with `SchemaDriftError` and the file path | section 3 |
+   | A check failed (`CHECKS FAILED`) | section 4 |
+   | A finished run produced wrong numbers and you want the previous state back | section 5 |
+
+## 2. A job was killed mid-write (drill 05A-1)
+
+**What it looks like.** `status.py` shows a step started and never committed. Output may stop in the middle
+of a step. The table's snapshot list does **not** contain a new snapshot for that step.
+
+**What state the tables are in.**
+
+| Table | State |
+|---|---|
+| The one being written | Unchanged: its newest snapshot is the one from the last committed run. Unreferenced data files may be left on disk. |
+| Tables written earlier in the same run | New (committed). |
+| Tables later in the run | Old. |
+
+Because a full rebuild or a month run writes events, then order lines, then corrections, a run killed
+between steps leaves the tables **consistent with each other only after the run is finished**. Do not read
+the promotion table until the run has been completed.
+
+**Steps.**
+
+1. Section 1 (read state, confirm nothing runs). Write down the run id and the step that never finished.
+2. Prove the interrupted table is intact: its newest snapshot id must equal the one the ledger recorded for
+   that table at the last committed run, and its row count must equal that run's `rows`.
+
+   ```bash
+   $JOB/status.py --dataset history --runs 2
+   ```
+3. Finish the run. Re-run from the step that never finished. Every step overwrites its own rows in one
+   commit, so repeating it is safe:
+
+   ```bash
+   # full rebuild was killed during the events step:
+   $JOB/build_curated.py --dataset history
+   # one month was killed (example 2026-02): the month command, without the corrections step
+   $JOB/build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks
+   ```
+4. Look for orphan files. List first, delete second, and only while nothing is writing. Files younger than
+   24 hours are refused by Iceberg's SQL procedure, so use the short interval (the job then uses the Action
+   API):
+
+   ```bash
+   $JOB/maintain_tables.py --dataset history --tables events,order_lines --orphan-min-age-hours 0
+   ```
+
+   The line `orphans: N unreferenced data file(s)` is a list, not a deletion. Read the five paths it prints:
+   they must be under the table's `data/` folder and carry the time of the killed run. Then:
+
+   ```bash
+   $JOB/maintain_tables.py --dataset history --tables events,order_lines --orphan-min-age-hours 0 --apply
+   ```
+
+   `--apply` also expires snapshots older than the retention settings; tagged snapshots are kept.
+5. Prove the state: `build_curated.py ... --steps checks` must print `all checks passed`, and the month
+   fingerprint must match the one taken before (`fingerprint.py`, section 6).
+
+**Do not** delete files by hand in the warehouse folder, and do not re-run with `down -v`.
+
+## 3. A new export has a changed column (drill 05A-2)
+
+**What it looks like.** The job stops before processing anything and prints `SchemaDriftError` with the
+file path and the exact column difference, for example `column 'price_pesewas' is double, expected int64` or
+`unexpected column 'discount_code'`. The run ledger has no new step: nothing was written.
+
+**Why it stops.** Every raw file's footer is compared with the schema recorded in `work/jobs/schemas.py`
+before any row is read. A file matching no known layout is refused, not absorbed.
+
+**Steps.**
+
+1. Section 1. Confirm the tables are unchanged (the newest snapshots are those of the last committed run).
+2. Read the error: which file, which column, what it is now. Inspect the footer only (no data):
+
+   ```bash
+   docker compose exec spark python -c "import pyarrow.parquet as pq,sys; print(pq.read_schema(sys.argv[1]))" <path from the error>
+   ```
+3. Decide with the data owner (the platform team) what the change means: a rename, a retype, a new column,
+   a removed column. Do not guess. Until it is answered, the new file stays unprocessed and the history in
+   the curated tables stays as it was (still correct for everything before the file).
+4. If the change is intended and understood, add it as a **new** known layout in `schemas.py` (never
+   loosen an existing one), add the mapping to the common vocabulary in `normalise.py`, and test on `dev`
+   with the new file beside it. The checks must pass and the fingerprints of the older months must be
+   unchanged.
+5. Reprocess only the affected month(s) with the month command (section 2, step 3). Run the checks.
+
+## 4. A check failed
+
+`CHECKS FAILED` lists every failing rule with counts. The reconciliation rows of that run are in
+`lake.<namespace>.reconciliation`.
+
+| Message | Meaning | Action |
+|---|---|---|
+| `raw N != curated M + rejected K` | Rows lost or added between raw and curated | Rebuild the affected month; if it persists, do not publish, investigate `rejects` |
+| `N raw rows are neither curated nor rejected` | The anti join found rows with no reason | Same as above; this is the failure the checks exist to catch |
+| `arrival lag D days exceeds KK_MAX_ARRIVAL_LAG_DAYS` | An event arrived later than a month run reads | Raise `KK_MAX_ARRIVAL_LAG_DAYS`, record why, rebuild affected months |
+| `N corrected lines still carry the old discount` | Finance's corrections are not applied | Run `build_curated.py --steps corrections,checks` |
+| `event_id values appear more than once` | De-duplication failed | Full events rebuild; do not patch rows |
+
+## 5. Roll back to a previous state
+
+Every committed write is a snapshot. List them with `status.py`, then either read the old state or make it
+current again. Reading old state changes nothing:
+
+```sql
+SELECT count(*) FROM lake.kk.order_lines VERSION AS OF <snapshot_id>;
+SELECT count(*) FROM lake.kk.order_lines VERSION AS OF 'finance_corrections_before';
+```
+
+Making an old snapshot current again (history keeps the newer snapshots until they expire):
+
+```sql
+CALL lake.system.rollback_to_snapshot('kk.order_lines', <snapshot_id>);
+```
+
+Roll back **tables that belong together** (events and order lines) to snapshots from the same run, then
+re-run the run's later steps. Run `build_curated.py --steps checks` after.
+
+## 6. Re-running a month, and proving it changed nothing
+
+```bash
+$JOB/fingerprint.py --dataset history --month 2026-02 > before.txt
+$JOB/build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks
+$JOB/fingerprint.py --dataset history --month 2026-02 > after.txt
+diff before.txt after.txt     # no output = identical rows and values
+```
+
+The fingerprint is a row count plus a hash of every column, so a changed value shows up even when the
+count is the same.
+
+## 7. Routine care
+
+Run `maintain_tables.py` (report and compact, deletes only listed) after each full rebuild; add `--apply`
+when nothing is writing. Evidence snapshots are protected by tags (`finance_corrections_before`,
+`finance_corrections_after`); do not drop those tags.
