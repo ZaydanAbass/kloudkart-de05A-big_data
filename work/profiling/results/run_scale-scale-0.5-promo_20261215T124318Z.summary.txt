@@ -1,0 +1,8 @@
+label=scale-scale-0.5-promo
+job=promo_performance.py --dataset scale-0.5
+exit_code=0
+wall_seconds=82
+peak_memory_mib_sampled=4551   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=326 max=409   (400 = all 4 CPUs busy)
+spark_application=local-1797338606322
+samples=32

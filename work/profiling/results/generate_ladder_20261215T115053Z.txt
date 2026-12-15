@@ -1,0 +1,1 @@
+scale-2.0: exit=0 seconds=429 | done in 428s: 9,279 Parquet files, 4.13 GB under /home/jovyan/data/scale-2.0

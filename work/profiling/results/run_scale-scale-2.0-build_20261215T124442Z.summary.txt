@@ -1,0 +1,8 @@
+label=scale-scale-2.0-build
+job=build_curated.py --dataset scale-2.0
+exit_code=0
+wall_seconds=1674
+peak_memory_mib_sampled=6017   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=370 max=481   (400 = all 4 CPUs busy)
+spark_application=local-1797338689084
+samples=646
