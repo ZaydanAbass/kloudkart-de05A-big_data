@@ -50,6 +50,16 @@ _DEFAULT_BASELINE_WEEKS = 4
 # storefront cut-over left 2025-07-12/13 almost empty) and is not a baseline.
 _DEFAULT_DARK_DAY_FRACTION = 0.2
 
+# Table maintenance (decisions to defend in an ADR; none is measured, all are
+# the conservative choice):
+# keep the newest N snapshots so a bad run can be rolled back, and nothing older
+# than the age limit unless a tag protects it;
+_DEFAULT_SNAPSHOT_RETAIN_LAST = 10
+_DEFAULT_SNAPSHOT_MAX_AGE_DAYS = 7
+# never delete an unreferenced file younger than this: it may belong to a write
+# that is still running (Iceberg's own default is 3 days).
+_DEFAULT_ORPHAN_MIN_AGE_HOURS = 72
+
 @dataclass(frozen=True)
 class Settings:
     data_root: str
@@ -63,6 +73,9 @@ class Settings:
     revenue_statuses: tuple
     baseline_weeks: int
     dark_day_fraction: float
+    snapshot_retain_last: int
+    snapshot_max_age_days: int
+    orphan_min_age_hours: int
 
     @classmethod
     def from_env(cls, dataset: str | None = None) -> "Settings":
@@ -80,6 +93,12 @@ class Settings:
                 "KK_REVENUE_STATUSES", _DEFAULT_REVENUE_STATUSES).split(",")),
             baseline_weeks=int(os.environ.get("KK_BASELINE_WEEKS", _DEFAULT_BASELINE_WEEKS)),
             dark_day_fraction=float(os.environ.get("KK_DARK_DAY_FRACTION", _DEFAULT_DARK_DAY_FRACTION)),
+            snapshot_retain_last=int(os.environ.get(
+                "KK_SNAPSHOT_RETAIN_LAST", _DEFAULT_SNAPSHOT_RETAIN_LAST)),
+            snapshot_max_age_days=int(os.environ.get(
+                "KK_SNAPSHOT_MAX_AGE_DAYS", _DEFAULT_SNAPSHOT_MAX_AGE_DAYS)),
+            orphan_min_age_hours=int(os.environ.get(
+                "KK_ORPHAN_MIN_AGE_HOURS", _DEFAULT_ORPHAN_MIN_AGE_HOURS)),
         )
 
     # --- raw sources: evidence, never written to -----------------------------
@@ -129,7 +148,10 @@ class Settings:
             ("bulk_min_qty", self.bulk_min_qty),
             ("revenue_statuses", ",".join(self.revenue_statuses)),
             ("baseline_weeks", self.baseline_weeks),
-            ("dark_day_fraction", self.dark_day_fraction)))
+            ("dark_day_fraction", self.dark_day_fraction),
+            ("snapshot_retain_last", self.snapshot_retain_last),
+            ("snapshot_max_age_days", self.snapshot_max_age_days),
+            ("orphan_min_age_hours", self.orphan_min_age_hours)))
 
 
 if __name__ == "__main__":
