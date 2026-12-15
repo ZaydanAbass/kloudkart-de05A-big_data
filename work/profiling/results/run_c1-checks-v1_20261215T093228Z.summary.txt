@@ -1,0 +1,8 @@
+label=c1-checks-v1
+job=build_curated.py --dataset history --steps checks
+exit_code=0
+wall_seconds=429
+peak_memory_mib_sampled=5936   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=367 max=424   (400 = all 4 CPUs busy)
+spark_application=local-1797327157017
+samples=165

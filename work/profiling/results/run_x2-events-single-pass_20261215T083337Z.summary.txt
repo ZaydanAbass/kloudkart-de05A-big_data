@@ -1,0 +1,8 @@
+label=x2-events-single-pass
+job=build_curated.py --dataset history --steps events --exp single-pass
+exit_code=0
+wall_seconds=698
+peak_memory_mib_sampled=5125   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=366 max=411   (400 = all 4 CPUs busy)
+spark_application=local-1797323628396
+samples=263

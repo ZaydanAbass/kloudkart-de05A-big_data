@@ -1,0 +1,8 @@
+label=x5-events-listing+rejects-once
+job=build_curated.py --dataset history --steps events --exp listing,rejects-once
+exit_code=0
+wall_seconds=496
+peak_memory_mib_sampled=5695   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=363 max=447   (400 = all 4 CPUs busy)
+spark_application=local-1797328259961
+samples=190

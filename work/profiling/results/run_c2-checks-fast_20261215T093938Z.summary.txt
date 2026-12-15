@@ -1,0 +1,8 @@
+label=c2-checks-fast
+job=build_curated.py --dataset history --steps checks --exp fast-checks
+exit_code=0
+wall_seconds=394
+peak_memory_mib_sampled=5708   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=367 max=422   (400 = all 4 CPUs busy)
+spark_application=local-1797327586626
+samples=152
