@@ -105,6 +105,41 @@ def main() -> None:
             f"{st.median(m20) + slope_month:.0f} s ({mins(st.median(m20) + slope_month)} min); "
             f"crosses 180 s at about {1 + (180 - month1) / slope_month:.2f}×", ""]
 
+    out += ["## Tuning experiments on the events step (`--steps events`, full history, 4 CPU / 6 GB)", "",
+            "Each row changes one thing against the row it names. Wall seconds include everything the job does "
+            "(start-up, file check, the pass that finds rows to leave out). Step seconds are the ledger's own timings.", "",
+            "| Run | Change | Wall s | Change vs first version | events step s | rejects step s | Shuffle written MB | Spilled MB | Peak MiB |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    exps = [("x0-events-v1-baseline", "first version (all experiments off)"),
+            ("x1-events-listing", "listing: pass the file list, skip Spark's own re-listing"),
+            ("x2-events-single-pass", "single-pass: find duplicate copies from a narrow projection once"),
+            ("x3-events-listing+single-pass", "x1 + x2"),
+            ("x4-events-listing+single-pass+dist-none", "x3 + no Iceberg redistribution on write"),
+            ("x5-events-listing+rejects-once", "listing + rejects-once: one narrow pass finds every row to leave out"),
+            ("x6-events-listing+rejects-once+snappy", "x5 + snappy instead of zstd")]
+    base_wall = None
+    for lab, what in exps:
+        r = next(x for x in runs("run", re.escape(lab)))
+        base_wall = base_wall or r["wall"]
+        txt = (RESULTS / r["file"].replace(".summary.txt", ".stdout.txt")).read_text(encoding="utf-8")
+        ev = re.search(r"^\[events\] ([\d.]+)s", txt, re.M)
+        rj = re.search(r"^\[events_rejects\] ([\d.]+)s", txt, re.M)
+        stg = RESULTS / f"stages_{r['app']}.md"
+        sh = sp = "n/a"
+        if stg.exists():
+            m = re.search(r"shuffle written ([\d,]+) MB in total; spilled to disk ([\d,]+) MB", stg.read_text(encoding="utf-8"))
+            sh, sp = m.group(1), m.group(2)
+        out.append(f"| {lab.split('-')[0]} | {what} | {r['wall']:.0f} | "
+                   f"{(r['wall'] - base_wall) / base_wall * 100:+.1f}% | {ev.group(1)} | {rj.group(1)} | {sh} | {sp} | {r['peak']:,.0f} |")
+    out += ["", "## Tuning experiment on the reconciliation checks (`--steps checks`)", "",
+            "| Run | Wall s | Shuffle written MB | Spilled MB | Peak MiB |", "|---|---:|---:|---:|---:|"]
+    for lab, what in (("c1-checks-v1", "first version"), ("c2-checks-fast", "fast-checks: numeric id key, one pass, counts shared")):
+        r = next(x for x in runs("run", re.escape(lab)))
+        m = re.search(r"shuffle written ([\d,]+) MB in total; spilled to disk ([\d,]+) MB",
+                      (RESULTS / f"stages_{r['app']}.md").read_text(encoding="utf-8"))
+        out.append(f"| {what} | {r['wall']:.0f} | {m.group(1)} | {m.group(2)} | {r['peak']:,.0f} |")
+    out += [""]
+
     out += ["## Single machine: Pandas as written, 2 CPU / 2 GB (exact container peak)", "",
             "| Dataset | Exit code | Seconds | Peak MiB | Peak measured by | Memory-kill count |", "|---|---:|---:|---:|---|---:|"]
     for p in sorted(RESULTS.glob("baseline_*.summary.txt")):

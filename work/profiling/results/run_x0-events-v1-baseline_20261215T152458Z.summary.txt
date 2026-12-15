@@ -1,0 +1,8 @@
+label=x0-events-v1-baseline
+job=build_curated.py --dataset history --steps events --exp v1
+exit_code=0
+wall_seconds=755
+peak_memory_mib_sampled=5699   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=373 max=442   (400 = all 4 CPUs busy)
+spark_application=local-1797348310391
+samples=284

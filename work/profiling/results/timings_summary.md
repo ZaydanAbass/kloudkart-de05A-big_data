@@ -29,6 +29,27 @@ Straight-line reading between the measured 1.0 and 2.0 points (an inference, not
 - full rebuild: +670 s per extra 1.0 of volume; 3.0 would take about 2,344 s (39.1 min); crosses 1,200 s at about 1.29×
 - one month: +58 s per extra 1.0; 3.0 would take about 260 s (4.3 min); crosses 180 s at about 1.62×
 
+## Tuning experiments on the events step (`--steps events`, full history, 4 CPU / 6 GB)
+
+Each row changes one thing against the row it names. Wall seconds include everything the job does (start-up, file check, the pass that finds rows to leave out). Step seconds are the ledger's own timings.
+
+| Run | Change | Wall s | Change vs first version | events step s | rejects step s | Shuffle written MB | Spilled MB | Peak MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| x0 | first version (all experiments off) | 755 | +0.0% | 501.2 | 145.1 | 17,735 | 0 | 5,699 |
+| x1 | listing: pass the file list, skip Spark's own re-listing | 784 | +3.8% | 573.3 | 168.0 | 17,735 | 0 | 5,658 |
+| x2 | single-pass: find duplicate copies from a narrow projection once | 698 | -7.5% | 388.5 | 48.2 | 8,896 | 0 | 5,125 |
+| x3 | x1 + x2 | 638 | -15.5% | 399.9 | 48.5 | 8,896 | 0 | 5,652 |
+| x4 | x3 + no Iceberg redistribution on write | 664 | -12.1% | 427.1 | 49.8 | 1,454 | 0 | 5,610 |
+| x5 | listing + rejects-once: one narrow pass finds every row to leave out | 496 | -34.3% | 301.9 | 6.1 | 10,080 | 0 | 5,695 |
+| x6 | x5 + snappy instead of zstd | 483 | -36.0% | 292.7 | 3.4 | 10,080 | 0 | 5,188 |
+
+## Tuning experiment on the reconciliation checks (`--steps checks`)
+
+| Run | Wall s | Shuffle written MB | Spilled MB | Peak MiB |
+|---|---:|---:|---:|---:|
+| first version | 429 | 2,687 | 2,120 | 5,936 |
+| fast-checks: numeric id key, one pass, counts shared | 394 | 1,352 | 0 | 5,708 |
+
 ## Single machine: Pandas as written, 2 CPU / 2 GB (exact container peak)
 
 | Dataset | Exit code | Seconds | Peak MiB | Peak measured by | Memory-kill count |
