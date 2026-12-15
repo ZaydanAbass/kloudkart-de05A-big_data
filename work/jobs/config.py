@@ -19,6 +19,7 @@ job that calls ``Settings.from_env(dataset=...)``.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 
 # --- defaults: where the compose file mounts things inside the container -----
@@ -133,7 +134,8 @@ class Settings:
         never overwrite the real history's tables."""
         if self.dataset == _DEFAULT_DATASET:
             return self.base_namespace
-        return f"{self.base_namespace}_{self.dataset}"
+        # characters that are not valid in a table name (the dot in scale-0.5) become _
+        return f"{self.base_namespace}_{re.sub(r'[^0-9A-Za-z]+', '_', self.dataset)}"
 
     def table(self, name: str) -> str:
         """Fully qualified Iceberg table name, e.g. lake.kk.order_lines."""
