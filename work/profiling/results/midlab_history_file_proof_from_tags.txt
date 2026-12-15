@@ -1,0 +1,7 @@
+== file-level proof, from the tags and the snapshot history
+   tags: midlab_before -> 6962599897823520445; midlab_after -> 7865322422736403665
+   snapshots after midlab_before: 6; the first is overwrite with parent 6962599897823520445
+   [ok] the first snapshot after the old state is the backfill (midlab_after) and its parent is the old state: the partition change and the new column made no snapshot of their own
+   files in midlab_before: 24 holding 5,089,479 rows
+   midlab_before -> midlab_after (the backfill): 23 files untouched, 1 replaced (233,853 rows), 31 written (233,853 rows)
+   midlab_after -> now (re-layout and any later runs): 0 files untouched, 54 replaced (5,089,479 rows), 728 written (5,089,479 rows)

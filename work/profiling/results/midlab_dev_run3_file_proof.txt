@@ -1,0 +1,44 @@
+run 20261215T191509Z application_id=local-1797362105016
+window: 2026-07-03 .. 2026-10-01 (exclusive), 90 days back from the day after the newest line
+== 1. state before
+   rows=101,727 discount=2577953.09 recorded_discount=2575744.09 net=117982246.60
+   window query (net by day and category): groups=360 lines=15331 net=17638686.27
+   snapshots=16 columns_have_reason=False
+   layout before: spec fields ['months(order_ts)']; files by spec {0: (24, 101727)}
+   last   7 days: must open 1 of 24 files holding 5,233 lines to find 1,146 lines (22% of what is read)
+   last  30 days: must open 1 of 24 files holding 5,233 lines to find 5,233 lines (100% of what is read)
+   last  90 days: must open 3 of 24 files holding 15,589 lines to find 15,331 lines (98% of what is read)
+== 2. tag the old state
+   tag midlab2_before -> snapshot 2728546748871007148 (current snapshot 2728546748871007148; an existing tag is never moved)
+[midlab:tag_before] 0.8s rows=None snapshot=2728546748871007148
+== 3. partition by day (metadata only)
+   0.05s; spec now ['days(order_ts)']
+[midlab:partition_by_day] 0.5s rows=None snapshot=2728546748871007148
+   snapshots 16 -> 16 (a metadata operation makes none); files by spec {0: (24, 101727)}
+== 4. add correction_reason and backfill it
+   added in 0.08s (metadata only)
+[midlab:add_column] 0.4s rows=None snapshot=2728546748871007148
+   file-level proof, steps 3 and 4a: snapshot 2728546748871007148 -> 2728546748871007148; 24 files untouched, 0 replaced (0 rows), 0 written (0 rows); files with a day value in their partition data: 0 (older files show null for the new field, as the lab says they should)
+   28 line(s) set in 2.3s
+[midlab:backfill_reason] 3.3s rows=28 snapshot=891451252136258998
+   file-level proof, backfill: 23 files untouched, 1 replaced (4,520 rows), 31 written (4,520 rows)
+   tag midlab2_after -> snapshot 891451252136258998 (current snapshot 891451252136258998; an existing tag is never moved)
+== 5. re-lay-out the last 90 days by day (bounded rewrite)
+   3 monthly file(s) in the window: rewritten_files=3 added_files=92 in 2.8s
+[midlab:relayout_hot_window] 3.1s rows=None snapshot=2490098260515094384
+   file-level proof, re-layout: 51 files untouched, 3 replaced (15,589 rows), 92 written (15,589 rows)
+== 6. verify
+   layout after: spec fields ['days(order_ts)']; files by spec {1: (123, 20109), 0: (20, 81618)}
+   last   7 days: must open 7 of 143 files holding 1,146 lines to find 1,146 lines (100% of what is read)
+   last  30 days: must open 30 of 143 files holding 5,233 lines to find 5,233 lines (100% of what is read)
+   last  90 days: must open 90 of 143 files holding 15,331 lines to find 15,331 lines (100% of what is read)
+   rows=101,727 discount=2577953.09 recorded_discount=2575744.09 net=117982246.60
+   [ok] steps 3 and 4a made no snapshot and replaced no file
+   [ok] row count and money totals unchanged by the migration
+   [ok] the last-N-days query returns the same result
+   [ok] lines with a reason (28) = lines Finance corrected (28)
+   [ok] lines whose discount changed but carry no reason: 0
+   reasons: [('promo discount not recorded on app orders', 28)]
+   time travel to tag midlab2_before: rows=101,727; has correction_reason column: False
+   [ok] the old table state is still readable and equal to what it was
+OK

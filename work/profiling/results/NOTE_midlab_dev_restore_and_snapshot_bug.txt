@@ -1,0 +1,17 @@
+How the dev rehearsal with file-level proof was made (2026-12-15)
+
+1. Dev had already been migrated once (midlab_dev_run1.txt, tags midlab_before / midlab_after).
+   To rehearse again from the real "before" state, the dev order_lines table was put back by hand:
+   REPLACE PARTITION FIELD days -> months, DROP COLUMN correction_reason, and
+   CALL rollback_to_snapshot to the snapshot of the tag midlab_before. (Dev only; the history table was not touched.)
+2. The migration was then run again with --tag-prefix midlab2 (midlab_dev_run3_file_proof.txt).
+   The old tags midlab_before / midlab_after are still on dev but now describe an abandoned timeline
+   (their snapshots are no longer in the history of the main branch). Use midlab2_* for dev.
+3. First attempt of that rehearsal exposed a defect: tables.latest_snapshot_id() returned the most
+   recently COMMITTED snapshot, which after a rollback is not the current one. The tag midlab2_before
+   therefore pointed at the wrong snapshot (and the run ledger recorded wrong ids). Fixed: the function
+   now reads the head of the main branch. Related and NOT fixed: maintain_tables.py (_expiry_candidates)
+   and status.py rank snapshots by commit time, so after a rollback they would also count the
+   abandoned snapshots as "newest". Backlog; relevant to runbooks/recovery.md (rollback is a recovery step).
+4. The lineage check in --prove-only walks parents from the head of main, so snapshots left behind by a
+   rollback are not counted.
