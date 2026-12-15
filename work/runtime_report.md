@@ -1,0 +1,144 @@
+# Runtime report: full rebuild and one-month reprocess
+
+All figures are from stored run files in `work/profiling/results/`; the generated summary of every run is `timings_summary.md` there (`work/profiling/summarise_runs.py` builds it from the run summaries, nothing is typed by hand).
+
+## Target
+
+From the lab brief, on the lab machine with the container limits unchanged (a figure measured with raised limits does not count):
+
+- **Full rebuild of the curated history in under 20 minutes (1,200 s).**
+- **One month reprocessed in under 3 minutes (180 s).**
+- Both at today's volume (scale 1.0: 107.9 M events and 5.3 M order lines over two years). The brief also asks whether the job needs distributed processing at three times that volume; the supplied generator refuses `--scale` above 2.0, so 2.0 is the largest volume measured and 3.0 is extrapolated.
+
+## Method
+
+- **Hardware and software.** Spark container 4 CPUs and 6 GB, no swap (`docker-compose.yml`, unchanged); Spark 4.1.2 in local mode, Iceberg 1.11.0, catalog `lake`. The Pandas baseline runs in the 2 CPU / 2 GB container with no swap. The Learning Path names Spark 4.1.3; the image has 4.1.2 (to flag to the instructor).
+- **What was timed.** Wall-clock seconds of one `spark-submit` from process start to exit, taken by `work/profiling/measure_spark.sh`, which also samples `docker stats` every second (CPU and memory). Full rebuild = `build_curated.py --dataset history` (dimensions, events, order lines, corrections, reconciliation checks). One month = `build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks`. Each run starts a fresh Spark JVM.
+- **Cold and warm.** The first run of a series is called cold, the later ones warm. I did not empty the operating system's or Docker's file cache between runs, so "cold" means "first", not "cache empty". The figure compared with the target is the **worst** run, not the best.
+- **p95.** With three or four runs a 95th percentile has no meaning; the table gives the median and the worst run instead.
+- **Nothing else running.** One timed job at a time, because two Spark jobs share the four cores and distort each other. The history server (idle) was up.
+- **Reproduce.**
+  ```
+  work/profiling/measure_spark.sh <label> build_curated.py --dataset history
+  work/profiling/measure_spark.sh <label> build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks
+  python work/profiling/summarise_runs.py          # rebuilds timings_summary.md
+  python work/profiling/stage_report.py <application id>   # Spark UI evidence, from the history server
+  ```
+  Each run leaves `run_<label>_<time>.{summary,stdout,samples}` in `work/profiling/results/`; the summary holds the Spark application id that finds the run in the history server.
+
+## Results
+
+Spark, full history (scale 1.0), 4 CPU / 6 GB. Seconds, minutes in brackets.
+
+| Scenario | Runs | Median | p95 | Worst | Target met? |
+|---|---:|---:|---|---:|---|
+| Full rebuild, first version, before tuning | 1 | 1,400 (23.3) | n/a | 1,400 (23.3) | **No** (target 1,200) |
+| Full rebuild, tuned, order lines by month | 4 (991 cold; 1,004, 1,025, 953 warm) | 998 (16.6) | n/a | 1,025 (17.1) | **Yes** |
+| Full rebuild, final pipeline (order lines by day, reason column, two new checks) | 1 (cold) | 1,043 (17.4) | n/a | 1,043 (17.4) | **Yes**, by 157 s (13%); one run only |
+| One month (Feb 2026), first version | 3 (197 cold; 189, 203 warm) | 197 (3.3) | n/a | 203 (3.4) | **No** (target 180) |
+| One month, tuned, order lines by month | 3 (144, 144, 148) | 144 (2.4) | n/a | 148 (2.5) | **Yes** |
+| One month, final pipeline | 3 (152, 155, 155) | 155 (2.6) | n/a | 155 (2.6) | **Yes**, by 25 s (14%) |
+
+Row counts were identical on every month run (4,419,701 events and 209,168 order lines) and every reconciliation check passed on every run. **Both targets are met at today's volume on the pipeline as submitted.**
+
+Memory is the tight resource. Peak sampled memory of the full rebuild was 6,143 MiB of 6,144 on the tuned run before the layout change and 5,938 on the final run; the one-month runs peaked at 4,169 and 5,293. Sampling is a floor: a spike between samples is missed.
+
+### By volume (Spark)
+
+| Scale | Full rebuild | One month (Feb 2026) | Peak MiB (full) | Note |
+|---:|---:|---:|---:|---|
+| 0.5 | 637 s (10.6 min) | not run | 5,829 | |
+| 1.0 | 1,004 s warm median (16.7 min) | 144 s median | 6,143 | order lines by month |
+| 2.0 | 1,674 s (27.9 min) | 191, 202, 204 s (median 202, 3.4 min) | 6,017 | order lines by month |
+
+The 0.5 and 2.0 runs were made before the mid-lab changes. A straight line between the 1.0 and 2.0 points gives **[Inference]** about +670 s per extra 1.0× for the full rebuild (20 minutes passed at about 1.29×, 39 minutes at 3.0×) and about +58 s for one month (3 minutes passed at about 1.62×, 4.3 minutes at 3.0×). Two points fix a line and say nothing about a curve. At 2.0× the full rebuild misses 20 minutes and the month misses 3 minutes by 22 s; the brief's targets are for today's volume.
+
+### Single-machine alternatives (the report only; they write no curated tables)
+
+| Engine, machine | Scale | Result | Time |
+|---|---:|---|---:|
+| Pandas, 2 CPU / 2 GB | 0.02 (dev) | completes | 51 s |
+| Pandas, 2 CPU / 2 GB | 0.03 to 0.5, and 1.0 | killed, exit 137 | 39 to 52 s |
+| DuckDB, 2 CPU / 2 GB | 0.5 | completes | 188, 192 s |
+| DuckDB, 2 CPU / 2 GB | 1.0 | completes, same answers as Spark | 407, 412 s |
+| DuckDB, 2 CPU / 2 GB | 2.0 | stops at its own 1,500 MB memory cap | 42 s, 232 s |
+| DuckDB, 4 CPU / 6 GB | 1.0 and 2.0 | completes, same answers as Spark | 252 s, 409 s |
+
+DuckDB does less than the Spark rebuild (no curated tables, rejects or checks), so the times are not like for like. ADR-001 carries the argument and the flip points.
+
+## Before / after
+
+### The pipeline as a whole (first version to tuned, order lines by month)
+
+| Measure | Before | After | Change |
+|---|---:|---:|---:|
+| Full rebuild, cold | 1,400 s | 991 s | -29% |
+| One month, median | 197 s | 144 s | -27% |
+| Shuffle written, full rebuild | 21,434 MB | 12,613 MB | -41% |
+| Spilled to disk, full rebuild | 2,928 MB | 456 MB | -84% |
+
+### Tuning experiments, events step only (`--steps events`, full history)
+
+Each row changes one thing. Wall seconds include everything the job does, including the pass that finds the rows to leave out, which the per-step timers in the run log do not. The switches for x1 to x4 were committed in `tuning.py` before those runs and x5/x6 after them; I did not write the hypotheses down before each run, so the reason given is my reconstruction. Failed and neutral experiments are kept.
+
+| Run | Change (reason) | Wall s | vs first version | Shuffle MB | Adopted? |
+|---|---|---:|---:|---:|---|
+| x0 | first version (control, run last) | 755 | | 17,735 | |
+| x1 | pass the file list so Spark does not list 9,199 files again | 784 | +3.8% | 17,735 | **Worse alone**; helps beside x5 (see x7) but not in the measured set |
+| x2 | find duplicates from a narrow projection once | 698 | -7.5% | 8,896 | superseded by x5 |
+| x3 | x1 + x2 | 638 | -15.5% | 8,896 | superseded |
+| x4 | x3 without Iceberg's redistribution on write (less shuffle) | 664 | -12.1% | 1,454 | **No: far less shuffle, yet slower than x3** (cause not investigated) |
+| x5 | one narrow pass finds every row to leave out | 496 | -34.3% | 10,080 | yes (without listing) |
+| x6 | x5 + snappy instead of zstd | 483 | -36.0% | 10,080 | **No**: 2.6% faster, events table 2,275 MB against 1,653 MB (+38%) |
+| x7 | x5 without listing (control, run last) | 578 | -23.4% | 10,080 | this is the adopted set |
+| checks | numeric key, one pass, counts shared | 429 to 394 | -8% | 2,687 to 1,352 (spill 2,120 to 0) | yes |
+
+The listing switch gave no gain alone (+29 s) but saved 60 s beside the narrow passes (x3 against x2) and 82 s in x5 against x7. It is not in the adopted set, so the final timings do not include it. ADR-004 has the argument.
+
+### Spark UI evidence
+
+Stage reports written from the history server (`stage_report.py`) are in `work/profiling/results/stages_<application id>.md`. The three that matter:
+
+| Run | Application | Shuffle | Spill | The scan stage that reads the raw files: median task, slowest task, skew |
+|---|---|---:|---:|---|
+| first version, full rebuild (1,400 s) | `local-1797321005526` | 21,434 MB | 2,928 MB | 0.56 s, 40.3 s, 72×  |
+| tuned, order lines by month | `local-1797329433576` | 12,613 MB | 456 MB | 0.31 s, 25.0 s, 81× |
+| final pipeline | `local-1797360395845` | 12,645 MB | 462 MB | 0.32 s, 27.4 s, 86× |
+
+The skew (slowest task about 80 times the median) comes from 30 large legacy files among 9,199 tiny ones. It is the biggest ratio in the run but not the bottleneck: the slowest task is about 18% of that stage's 141 s, with 30 heavy tasks for 4 cores. ADR-004 argues not to split the files; with many more cores than heavy files the 25 s task would bound the stage **[Inference, not tested]**.
+
+### Layout change: order lines by month to by day
+
+| Measure | By month | By day | Change |
+|---|---:|---:|---|
+| Full rebuild, cold | 991 s | 1,043 s | +52 s (+5%) |
+| One month | 144, 144, 148 s | 152, 155, 155 s | +8 to +11 s (+7%) |
+| Order-line files | 24 | 728 (average 137 KB, median 129 KB) | 30× the files |
+| Lines opened to read the last 7 days | 256,672 to find 56,603 (22% useful) | 56,603 (100%) | exact |
+| Lines opened for the last 90 days | 774,684 to find 759,730 (98%) | 759,730 (100%) | exact |
+| Day-and-category query, last 7 days, warm median (min to max) | 0.33 s (0.28 to 0.45) | 0.27 s (0.23 to 0.47) | within the noise |
+| Same query, last 30 days | 0.39 s | 0.55 s | slower |
+| Same query, last 90 days | 0.90 s | 1.23 s | slower |
+
+Of the +51 s of job time between the two full rebuilds, about +19 s sits in the step timers (order lines and corrections, 419.8 s of steps against 438.4 s) and about +33 s outside them; the two new checks are the likely place but I did not isolate it. The first query row of `window_query_timing_history.txt` ("cold" 3.00 s) is the first query of the session and includes start-up, so it is not a layout effect and is not quoted.
+
+### File-layout experiments
+
+- **Partitioning, month against day:** measured above. Day partitioning reads exactly the lines asked for and costs files; at this volume it does not make queries faster. Category as a second partition field was **not run**: computed, it would split the 728 day files into 2,912 files of about 1,750 lines (ADR-002).
+- **File count and size, and compaction:** on the history, order lines went from 24 files to 728 (97 MB in all). On the dev copy the routine compaction job turned 173 files into 728 by re-laying-out the remaining monthly files; with day partitions each partition is already one small file, so compaction has little to merge. The events table is 25 monthly files of about 66 MB. I did not run compaction on the history after the change.
+- **Compression:** zstd (Iceberg's default) against snappy on the events step: 2.6% faster to write, 38% larger on disk (x6). **Read time was not compared.**
+- **Bytes scanned:** not measured. The layout evidence is lines and files opened, read from file metadata (`midlab_history_run1.txt`).
+
+## Caveats
+
+1. **The final full rebuild is one run.** Cold and warm repeats exist for the layout before the mid-lab change (four runs) but not after it; the 13% margin rests on one measurement.
+2. **"Cold" means first, not cache-empty.** The file cache was not dropped.
+3. **Memory is at the limit.** 6,143 of 6,144 MiB peak (sampled) before the layout change, 5,938 after. Any further data or memory use could kill the run; at 2.0 the sampled peak was 6,017.
+4. **The scale 0.5 and 2.0 runs predate the mid-lab changes**, and the 3.0 figures are a straight line from two points.
+5. **The wall time and the step timers differ.** The narrow pass that finds the rows to leave out runs before the events step timer starts, so per-step figures in the run log understate the events work. Wall time is the figure to compare with the target.
+6. **Listing was left out of the adopted set**, although it appears to help beside the narrow pass. The final timings do not include it.
+7. **The 27 to 29% gain from tuning mixes several changes**; individual contributions beyond the table are not separated.
+8. **DuckDB and Spark do different work**, so their times are not like for like.
+9. **Tuning checklist items not run:** adaptive query execution on against off; the shuffle-partition setting (`spark.sql.shuffle.partitions`) against its default of 200; compression read time; bytes scanned; category partitioning; compaction on the history after the layout change. The hypotheses for the tuning rows were not all written before the runs (above).
+10. **Evidence read from the console and not saved as run files** is listed in `NOTE_midlab_dev_console_observations.txt` and `NOTE_single_machine_prefix_runs.txt`.
+11. **Machine.** Timings are for this machine and this Docker setup; another machine will give other seconds. The comparison between layouts and versions on the same machine is the claim, not the absolute figure.
