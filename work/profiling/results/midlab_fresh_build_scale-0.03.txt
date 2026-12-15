@@ -1,0 +1,45 @@
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+run 20261215T173052Z scope=full application_id=local-1797355848649 experiments=fast-checks,rejects-once
+dataset = scale-0.03
+raw_dir = /home/jovyan/data/scale-0.03
+catalog = lake
+namespace = kk_scale_0_03
+history = 2024-10-01 .. 2026-10-01 (exclusive)
+max_arrival_lag_days = 7
+bulk_min_qty = 20
+revenue_statuses = delivered,pending
+baseline_weeks = 4
+dark_day_fraction = 0.2
+hot_window_days = 90
+snapshot_retain_last = 10
+snapshot_max_age_days = 7
+orphan_min_age_hours = 72
+[products] 3.8s rows=1200 snapshot=3239321780953203234
+[promotions] 1.2s rows=74 snapshot=8396974138881338058
+  rows to leave out found once: 12,561
+[events] 27.2s rows=3223669 snapshot=5077469066757772328
+[events_rejects] 1.8s rows=12561 snapshot=900554411668029091
+[order_lines] 16.8s rows=153048 snapshot=5732127818543806599
+[order_lines_rejects] 4.0s rows=6632 snapshot=6581614781235714720
+[finance_corrections] 3.5s rows=64 snapshot=6983620459239501843
+[corrections_rejects] 3.1s rows=7 snapshot=1750865324061574859
+[apply_corrections] 13.1s rows=59 snapshot=8040081794227433880
+| Source | Stage | Rows | Delta | Reason |
+|---|---|---:|---:|---|
+| events | raw rows (both exporters) | 3,236,230 |  |  |
+| events | excluded: duplicate_event_id | 12,552 | -12,552 | duplicate_event_id |
+| events | excluded: outside_history_window | 9 | -9 | outside_history_window |
+| events | curated rows | 3,223,669 | -12,561 |  |
+| events | info: id key used in the anti join | 1 |  | 1 = number (ids are E or ev + digits), 0 = text |
+| events | anti join: raw ids absent from curated and not rejected | 0 |  | must be 0 |
+| events | longest arrival lag seen (days) | 4 |  | limit 7 |
+| order_lines | anti join: raw keys in neither curated nor rejects | 0 |  | must be 0 |
+| order_lines | raw rows (all exports) | 159,680 |  |  |
+| order_lines | excluded: superseded_by_later_export | 6,632 | -6,632 | superseded_by_later_export |
+| order_lines | curated rows | 153,048 | -6,632 |  |
+| order_lines | lines whose discount differs from Finance's correction | 0 |  | must be 0 |
+| order_lines | corrected lines without a correction_reason | 0 |  | must be 0 |
+| order_lines | lines whose correction_reason differs from Finance's reason | 0 |  | must be 0 |
+| order_lines | info: hour offset removed, channel app | 38,542 |  | 2025-03-01 .. 2026-04-30 |
+all checks passed
+done in 289.4s

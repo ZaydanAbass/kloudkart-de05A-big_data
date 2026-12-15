@@ -1,0 +1,18 @@
+Observations from the dev rehearsal that were read from the console and not saved as run files
+(2026-12-15, dataset dev, Spark 4 CPU / 6 GB). The saved files are midlab_dev_run1.txt (the migration,
+first run), midlab_dev_run2_repeat.txt (the same command again) and midlab_fresh_build_scale-0.03.txt.
+
+1. Month reprocess after the migration, under mixed partition specs
+   build_curated.py --dataset dev --month M --steps order_lines,corrections,checks
+   M = 2026-03 (month with Finance corrections): "4520 -> 4520 rows", checks pass
+   M = 2026-08 (inside the re-laid-out window):  "5283 -> 5283 rows", checks pass
+   M = 2025-05 (never touched, files still monthly): "3920 -> 3920 rows", checks pass
+   The new checks (corrected lines without a correction_reason; reason differs from Finance's) were 0 each time.
+   apply_corrections found 0 lines to change each time.
+
+2. maintain_tables.py --dataset dev --tables order_lines (report mode, compaction runs)
+   before: files=173 size=3.6MB snapshots=11
+   compact: rewritten_files=19 added_files=574   <- the default compaction re-laid-out the 19 files that were
+                                                    still monthly into day files, i.e. routine maintenance
+                                                    completes the move to days for the whole table
+   after:  files=728 size=6.9MB (smallest 8KB)   <- one file per day: 728 small files instead of 24 monthly ones

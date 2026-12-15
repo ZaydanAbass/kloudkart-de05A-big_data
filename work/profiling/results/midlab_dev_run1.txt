@@ -1,0 +1,55 @@
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+run 20261215T172624Z application_id=local-1797355580524
+dataset = dev
+raw_dir = /home/jovyan/data/dev
+catalog = lake
+namespace = kk_dev
+history = 2024-10-01 .. 2026-10-01 (exclusive)
+max_arrival_lag_days = 7
+bulk_min_qty = 20
+revenue_statuses = delivered,pending
+baseline_weeks = 4
+dark_day_fraction = 0.2
+hot_window_days = 90
+snapshot_retain_last = 10
+snapshot_max_age_days = 7
+orphan_min_age_hours = 72
+window: 2026-07-03 .. 2026-10-01 (exclusive), 90 days back from the day after the newest line
+== 1. state before
+   rows=101,727 discount=2577953.09 recorded_discount=2575744.09 net=117982246.60
+   window query (net by day and category): groups=360 lines=15331 net=17638686.27
+   snapshots=6 columns_have_reason=False
+   layout before: spec fields ['months(order_ts)']; files by spec {0: (24, 101727)}
+   last   7 days: must open 1 of 24 files holding 5,233 lines to find 1,146 lines (22% of what is read)
+   last  30 days: must open 1 of 24 files holding 5,233 lines to find 5,233 lines (100% of what is read)
+   last  90 days: must open 3 of 24 files holding 15,589 lines to find 15,331 lines (98% of what is read)
+== 2. tag the old state
+   tag midlab_before -> snapshot 2728546748871007148 (kept if it already existed)
+[midlab:tag_before] 0.8s rows=None snapshot=2728546748871007148
+== 3. partition by day (metadata only)
+   0.05s; spec now ['days(order_ts)']
+[midlab:partition_by_day] 0.5s rows=None snapshot=2728546748871007148
+   snapshots 6 -> 6 (a metadata operation makes none); files by spec {0: (24, 101727)}
+== 4. add correction_reason and backfill it
+   added in 0.11s (metadata only)
+[midlab:add_column] 0.5s rows=None snapshot=2728546748871007148
+   28 line(s) set in 3.5s
+[midlab:backfill_reason] 5.2s rows=28 snapshot=8827436145626979182
+   tag midlab_after -> snapshot 8827436145626979182 (kept if it already existed)
+== 5. re-lay-out the last 90 days by day (bounded rewrite)
+   rewritten_files=3 added_files=92 in 2.9s
+[midlab:relayout_hot_window] 3.3s rows=None snapshot=4396529775199529946
+== 6. verify
+   layout after: spec fields ['days(order_ts)']; files by spec {1: (123, 20109), 0: (20, 81618)}
+   last   7 days: must open 7 of 143 files holding 1,146 lines to find 1,146 lines (100% of what is read)
+   last  30 days: must open 30 of 143 files holding 5,233 lines to find 5,233 lines (100% of what is read)
+   last  90 days: must open 90 of 143 files holding 15,331 lines to find 15,331 lines (100% of what is read)
+   rows=101,727 discount=2577953.09 recorded_discount=2575744.09 net=117982246.60
+   [ok] row count and money totals unchanged by the migration
+   [ok] the last-N-days query returns the same result
+   [ok] lines with a reason (28) = lines Finance corrected (28)
+   [ok] lines whose discount changed but carry no reason: 0
+   reasons: [('promo discount not recorded on app orders', 28)]
+   time travel to tag midlab_before: rows=101,727; has correction_reason column: False
+   [ok] the old table state is still readable and equal to what it was
+OK
