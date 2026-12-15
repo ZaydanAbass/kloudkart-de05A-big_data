@@ -30,14 +30,22 @@ fast-checks  Reconciliation on a numeric key (the ids are 'ev' + digits, verifie
              computed once and shared by the duplicate check and the anti join.
 snappy       Write events and order lines with snappy instead of Iceberg's default
              zstd: faster to write, larger on disk. A file-layout experiment.
+aqe-off      Switch adaptive query execution off (Spark's default is on). Measured on the
+             one-month reprocess; hypotheses are in profiling/experiments_aqe_shuffle.md.
+shuffle-50   spark.sql.shuffle.partitions 50 instead of the default 200.
+shuffle-800  spark.sql.shuffle.partitions 800 instead of the default 200.
 """
 
 from __future__ import annotations
 
 _CONF = {
     "listing": {"spark.sql.sources.parallelPartitionDiscovery.threshold": "100000"},
+    "aqe-off": {"spark.sql.adaptive.enabled": "false"},
+    "shuffle-50": {"spark.sql.shuffle.partitions": "50"},
+    "shuffle-800": {"spark.sql.shuffle.partitions": "800"},
 }
-KNOWN = {"listing", "single-pass", "rejects-once", "dist-none", "fast-checks", "snappy"}
+KNOWN = {"listing", "single-pass", "rejects-once", "dist-none", "fast-checks", "snappy",
+         "aqe-off", "shuffle-50", "shuffle-800"}
 # Adopted after measurement (runtime_report.md, ADR-004): rejects-once cut the events-only
 # run by about 170 s (x0 755 s to x7 578 s; 260 s with listing, x5 496 s); fast-checks cut the checks by about 35 s and removed their spill.
 # Not in the adopted set: listing (alone it changed nothing: +29 s; beside the narrow passes it saved
