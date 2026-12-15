@@ -40,8 +40,11 @@ _CONF = {
 KNOWN = {"listing", "single-pass", "rejects-once", "dist-none", "fast-checks", "snappy"}
 # Adopted after measurement (runtime_report.md): rejects-once cut the events step by
 # about 240 s; fast-checks cut the checks by about 35 s and removed their spill.
-# Not adopted: listing (no change), dist-none (slower), snappy (3% faster to write,
-# 17% larger on disk), single-pass (superseded by rejects-once).
+# Not in the adopted set: listing (alone it changed nothing: +29 s; beside the narrow passes it saved
+# 60 s in x3 against x2 and 82 s in x5 against x7, so it is a further gain that the final
+# timings do not include), dist-none (slower), snappy (2.6% faster overall,
+# events table 38% larger on disk: 2,275 against 1,653 MB), single-pass (superseded by
+# rejects-once). Figures: work/profiling/results/timings_summary.md and stages_*.md.
 DEFAULT_ON = {"rejects-once", "fast-checks"}
 _active: set[str] = set()
 
