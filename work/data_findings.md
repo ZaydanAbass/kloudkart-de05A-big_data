@@ -154,7 +154,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 ### F-14: Uneven raw files (affects processing time, not a number) — Severity: Low
 
 - **What it is:** the clickstream is 9,199 tiny platform files (median 1,339 rows and 0.03 MB each) plus 30 large legacy files (median 1.55 M rows and 31.9 MB each, in one or two row groups). One product (10846) is 14.4% of all events; the top two are 25.9%.
-- **Effect:** in the tuned full rebuild the scan stage that reads them (stage 30, 303 tasks) has a median task of 0.31 s and a slowest task of 25.0 s, a skew of 81×. A cluster of many machines would not shorten that stage, because the slow tasks are single large files.
+- **Effect:** in the tuned full rebuild the scan stage that reads them (stage 30, 303 tasks) has a median task of 0.31 s and a slowest task of 25.0 s, a skew of 81×. **[Inference]** more machines would not shorten that stage, because each slow task is one large file with at most two row groups; this was not tested.
 - Evidence: `file_shape_history.txt`, `stages_local-1797329433576.md` (the first cold tuned full rebuild) in `work/profiling/results/`.
 
 ## Looked wrong, is not wrong
