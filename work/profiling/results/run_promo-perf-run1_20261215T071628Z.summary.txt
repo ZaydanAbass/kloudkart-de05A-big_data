@@ -1,0 +1,8 @@
+label=promo-perf-run1
+job=promo_performance.py --dataset history
+exit_code=0
+wall_seconds=163
+peak_memory_mib_sampled=3894   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=354 max=473   (400 = all 4 CPUs busy)
+spark_application=local-1797318998927
+samples=59

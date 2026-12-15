@@ -1,0 +1,8 @@
+label=v1-full-rebuild-run1
+job=build_curated.py --dataset history
+exit_code=0
+wall_seconds=40482
+peak_memory_mib_sampled=5943   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=372 max=449   (400 = all 4 CPUs busy)
+spark_application=local-1797278232022
+samples=447

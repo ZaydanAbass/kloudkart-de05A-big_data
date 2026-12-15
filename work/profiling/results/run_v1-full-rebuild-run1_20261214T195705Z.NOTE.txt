@@ -1,0 +1,6 @@
+Not a valid timing. wall_seconds (40,482) and the job's own "done in" (40,458 s) include
+a period when the laptop was asleep: the step timings printed by the job add up to about
+700 s, and the 447 one-per-few-seconds samples cover about 20 minutes. This run is kept as
+evidence that the first full build on the two-year history completed and reconciled
+(107,493,310 events, 5,089,479 order lines, all checks passed), and as the sampled peak
+memory (5,943 MiB of 6,144). The build time has to be re-measured with the machine awake.
