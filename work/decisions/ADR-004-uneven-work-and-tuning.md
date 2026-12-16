@@ -83,5 +83,5 @@ The timings above were taken with order lines partitioned by month. After the mi
 - The same code, unchanged, on 0.5 and on 2.0 times today's data: both complete and pass all checks (637 s and 1,674 s).
 - Repeating: on the monthly layout, four full rebuilds in 953 to 1,025 s and three months in 144 to 148 s; on the final layout, one full rebuild in 1,043 s on 15 Dec and again on 16 Dec (with the price check), and three months in 152 to 155 s on 15 Dec and 158, 162, 164 s on 16 Dec with the gate and 50 shuffle partitions (earlier same-day series without them: 176 to 190 s, and 226 to 410 s after a Docker restart).
 - It does not survive without further work a doubling of volume inside the 20-minute target (27.9 minutes at 2.0).
-- **At 3× today's volume:** the full rebuild peaked at 5,940 MiB of the 6 GB limit at 1.0×, so more spilling is expected; ADR-001 gives the time estimate. Not measured.
+- **At 3× today's volume:** the full rebuild peaked at 5,940 MiB of the 6 GB limit at 1.0× and spilled 229 MB; on the tripled copy it peaked at 6,065 MiB and spilled 14,106 MB, taking 48.7 minutes (ADR-001). The tuning set that helps at 1.0× does not keep 3× inside the target; the limit is memory.
 - **Next obvious requirement:** a new raw source or a new column shifts which files are the uneven ones; `file_shape.py` shows the shape before anyone tunes.

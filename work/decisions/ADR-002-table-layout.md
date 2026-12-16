@@ -72,5 +72,5 @@ The curated tables were first built with the layout in `tables.py`: events and o
 - **A full rebuild:** the output is identical to before, month by month, over every column (`fingerprint_history_before/after_v3_rebuild.txt`).
 - **Rolling back:** rehearsed on dev; the rollback exposed that the current-snapshot lookup returned the newest commit rather than the head of the branch, fixed in `tables.py`.
 - **A new column:** it is added the same way `correction_reason` was, as a metadata change on the table (`evolve_order_lines.py`, 0.05 s on the full history, no rebuild).
-- **At 3× today's volume:** the number of day partitions still grows by one a day, not with volume **[Inference]**; the files in each get larger, not more numerous. Not measured, because 3× could not be generated.
+- **At 3× today's volume:** the number of day partitions still grows by one a day, not with volume **[Inference]**; the files in each get larger, not more numerous. The 3× run (ADR-001) did not inspect the file counts of the table, so this stays an inference.
 - **Not survived without work:** the snapshot-expiry report in `maintain_tables.py` and `status.py` still rank snapshots by commit time, so after a rollback they would count abandoned snapshots as newest. This is on the backlog.
