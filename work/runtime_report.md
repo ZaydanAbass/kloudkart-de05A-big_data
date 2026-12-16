@@ -34,7 +34,7 @@ Spark, full history (scale 1.0), 4 CPU / 6 GB. Seconds, minutes in brackets.
 |---|---:|---:|---|---:|---|
 | Full rebuild, first version, before tuning | 1 | 1,400 (23.3) | n/a | 1,400 (23.3) | **No** (target 1,200) |
 | Full rebuild, tuned, order lines by month | 4 (991 cold; 1,004, 1,025, 953 warm) | 998 (16.6) | n/a | 1,025 (17.1) | **Yes** |
-| Full rebuild, final pipeline (order lines by day, reason column, two new checks) | 1 (cold) | 1,043 (17.4) | n/a | 1,043 (17.4) | **Yes**, by 157 s (13%); one run only |
+| Full rebuild, final pipeline as of 15 Dec (order lines by day, reason column, two new checks) | 1 (cold) | 1,043 (17.4) | n/a | 1,043 (17.4) | **Yes**, by 157 s (13%); one run only |
 | One month (Feb 2026), first version | 3 (197 cold; 189, 203 warm) | 197 (3.3) | n/a | 203 (3.4) | **No** (target 180) |
 | One month, tuned, order lines by month | 3 (144, 144, 148) | 144 (2.4) | n/a | 148 (2.5) | **Yes** |
 | One month, final pipeline, 15 Dec (before the price check) | 3 (152, 155, 155) | 155 (2.6) | n/a | 155 (2.6) | **Yes**, by 25 s (14%) |
@@ -59,7 +59,7 @@ Memory is the tight resource. Peak sampled memory of the full rebuild was 6,143 
 | 1.0 | 1,004 s warm median (16.7 min) | 144 s median | 6,143 | order lines by month |
 | 2.0 | 1,674 s (27.9 min) | 191, 202, 204 s (median 202, 3.4 min) | 6,017 | order lines by month |
 
-The 0.5 and 2.0 runs were made before the mid-lab changes. A straight line between the 1.0 and 2.0 points gives **[Inference]** about +670 s per extra 1.0× for the full rebuild (20 minutes passed at about 1.29×, 39 minutes at 3.0×) and about +58 s for one month (3 minutes passed at about 1.62×, 4.3 minutes at 3.0×). Two points fix a line and say nothing about a curve. At 2.0× the full rebuild misses 20 minutes and the month misses 3 minutes by 22 s; the brief's targets are for today's volume.
+The 0.5 and 2.0 runs were made before the mid-lab changes. A straight line between the 1.0 and 2.0 points gives **[Inference]** about +670 s per extra 1.0× for the full rebuild (this line is from the older base; with the final pipeline's base, `decisions/ADR-001-spark-on-one-machine.md` puts both flip points at about 1.3× and gives 39 minutes and 4.7 minutes at 3.0×). Two points fix a line and say nothing about a curve. At 2.0× the full rebuild misses 20 minutes and the month misses 3 minutes by 22 s; the brief's targets are for today's volume.
 
 ### Single-machine alternatives (the report only; they write no curated tables)
 
@@ -180,7 +180,7 @@ Of the +51 s of job time between the two full rebuilds, about +19 s sits in the 
 
 ## Caveats
 
-1. **The final full rebuild is one run per series** (1,043, 1,115 and 1,043 s without the gate; 1,135 s with it and 200 partitions; 991 s with it and 50). Cold and warm repeats exist for the layout before the mid-lab change (four runs) but not after it; the 13% margin rests on single measurements (1,043 s on 15 Dec, 1,115 s and 1,043 s on 16 Dec). The lab asks for a cold run plus the median of warm runs; the rebuild has the cold run only.
+1. **The final full rebuild is one run per series** (1,043, 1,115 and 1,043 s without the gate; 1,135 s with it and 200 partitions; 991 s with it and 50; the 991 s of the older monthly-layout rows is a different run with the same number). Cold and warm repeats exist for the layout before the mid-lab change (four runs) but not after it; the 17% margin of the headline (991 s) rests on a single measurement, as do the earlier 1,043 s (15 Dec) and 1,115 s and 1,043 s (16 Dec). The lab asks for a cold run plus the median of warm runs; the rebuild has the cold run only.
 2. **"Cold" means first, not cache-empty.** The file cache was not dropped.
 3. **Memory is at the limit.** 6,143 of 6,144 MiB peak (sampled) before the layout change, 5,938 after. Any further data or memory use could kill the run; at 2.0 the sampled peak was 6,017.
 4. **The scale 0.5 and 2.0 runs predate the mid-lab changes**, and the 3.0 figures are a straight line from two points.

@@ -73,7 +73,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **What it is:** customer 100001 (written `C0100001` in the newer system) buys in lines of 20 units or more. It is the only customer with such lines.
 - **How I detected it:** looked for lines with unusually high quantity and who buys them (`profile_history.txt`, "lines").
 - **Scale:** 35,569 lines, 3.9 M units; 35.4% of gross and of net revenue.
-- **Effect on the client's number:** for some promotions the reseller is more than half the revenue: FS2602A 56.6%, FS2605B 52.0% (GHS 9.09 M of 17.48 M), FS2411B 51.8%. A promotion's lift can then reflect one buyer's order rather than what shoppers did.
+- **Effect on the client's number:** for some promotions the reseller is more than half the revenue: FS2602A 56.6%, FS2605B 52.0% (GHS 9.09 M of 17.48 M), FS2411B 51.8%, FS2504A 51.6% and FS2510C 51.3% (five in all; the sixth, FS2604B, is 49.4%). A promotion's lift can then reflect one buyer's order rather than what shoppers did.
 - **What I did about it:** kept, not removed. Lines of 20 units or more carry `is_bulk_line`, and the promotion table shows the bulk part of net revenue beside the total (`of_which_bulk_lines_ghs`) so a reader can see it and subtract it.
 - **Residual risk:** **[Assumption]** the reseller stays in. Whether a promotion's performance should include a wholesale buyer is a question for Finance and Nana. The 20-unit threshold is a setting (`KK_BULK_MIN_QTY`).
 - Evidence: `impact_history.txt` (section G).
@@ -96,7 +96,8 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **Effect on the client's number:** The discount recorded on FS2603A lines, 330,590.75, becomes 678,173.26. Net revenue in the promotion window falls from GHS 2,574,131 to 2,267,005 (**−11.9%**, delivered and pending lines only; cancelled and returned lines were never revenue).
 - **What I did about it:** the corrected discount is applied once, in one visible commit, and the table versions before and after are tagged (`finance_corrections_before`, `finance_corrections_after`), so both states can be queried by time travel. The check "lines whose discount differs from Finance's correction" is zero.
 - **Residual risk:** 1,873 of the 1,886 correction rows that match a line equal the promotion rate times the line total; 13 differ by exactly 0.005 and are applied as Finance wrote them. No other promotion shows this fault.
-- Evidence: `impact_history.txt` (section E), `profile_history_corrmismatch.txt`.
+- **Promotion figures quoted in the client memo** (read from the published `promotion_performance` table; ratio = promotion net revenue / comparison-window net revenue): all 74 promotions sold more than their comparison; the median ratio is 17.68; FS2603A is 21.14 before the correction (2,574,131 / 121,781.11) and 18.62 after (2,267,005 / 121,781.11); the five highest ratios are Appliance flash sales (183.33, 173.26, 162.84, 133.51, 59.81), though the 18 Appliance flash sales as a group run from 16.91 to 183.33; Black Friday is lowest (2.01 in 2025, 2.58 in 2024).
+- Evidence: `impact_history.txt` (section E), `profile_history_corrmismatch.txt`, `profiling/results/memo_figures_check_20261216.txt` (made by `profiling/memo_figures_check.py`).
 
 ### F-07: Platform cut-over left two nearly empty days — Severity: Medium
 

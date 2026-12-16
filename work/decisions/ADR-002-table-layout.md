@@ -32,7 +32,7 @@ The curated tables were first built with the layout in `tables.py`: events and o
 
 - **How it would work:** change `tables.py` and run the full rebuild.
 - **Why it is attractive:** the table ends fully consistent in one layout, with no mixed state to reason about.
-- **Why rejected:** it is the answer the Learning Path warns against, it costs a full rebuild (1,043 s cold on the new layout, with the machine unusable for other work) and it replaces the table rather than evolving it, which is what the format is for. The metadata change took 0.05 s on the full history and made no snapshot. I did run one full rebuild afterwards, but to re-measure the 20-minute target, not to make the change: it reproduced all 48 monthly fingerprints exactly and, as a side effect, left the table entirely in day files.
+- **Why rejected:** it is the answer the Learning Path warns against, it costs a full rebuild (1,043 s cold on the new layout, as measured on 15 Dec; the submitted pipeline was measured later, see `runtime_report.md`; the machine is unusable for other work meanwhile) and it replaces the table rather than evolving it, which is what the format is for. The metadata change took 0.05 s on the full history and made no snapshot. I did run one full rebuild afterwards, but to re-measure the 20-minute target, not to make the change: it reproduced all 48 monthly fingerprints exactly and, as a side effect, left the table entirely in day files.
 
 ### Alternative C: partition by day and category
 
