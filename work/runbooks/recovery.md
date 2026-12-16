@@ -224,7 +224,7 @@ is unchanged: ...` and a list such as `5272 lines are priced above the catalogue
 the step as `failed`. `status.py` ends the `order_lines` block with `STAGED RESULT NOT PUBLISHED`.
 
 **What it means.** The new rows were written to a side branch called `audit` and checked there. They broke a
-rule, so `main` (what Adwoa and Lab 5B read) was never touched: the snapshot, the row counts and the revenue are
+rule, so `main` (what Adwoa reads) was never touched: the snapshot, the row counts and the revenue are
 what they were before the run. Nothing needs rolling back.
 
 **Steps.**
