@@ -3,7 +3,6 @@
 - **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
-- **Who did the work, and how long:** Zaydan decided and owns this; Claude (an AI assistant) ran measurements and drafted text under Zaydan's direction, and Zaydan adopted it (see Status). Elapsed: 14 to 16 December 2026 for the whole lab (first and last commits); working hours were not logged.
 
 ## Context
 
