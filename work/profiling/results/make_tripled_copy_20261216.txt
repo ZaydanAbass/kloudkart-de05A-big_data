@@ -1,0 +1,3 @@
+clickstream done, 195s
+orders done, 205s
+done in 205s: 27762 files written, 226,467,356 rows in the rewritten copies
