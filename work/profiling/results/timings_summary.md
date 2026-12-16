@@ -16,6 +16,23 @@ Seconds, with minutes in brackets. Peak memory is the highest docker-stats sampl
 | Full rebuild incl. checks (target 1,200 s), cold run only | 1 | 1043 (17.4) | n/a | 1043 (17.4) | 1043 (17.4) | 5,938 | yes |
 | One month, Feb 2026 (target 180 s) | 3 | 152 (2.5) | 155 (2.6) | 155 (2.6) | 155 (2.6) | 5,293 | yes |
 
+## The final pipeline, series on 16 Dec (v4 to v9), judged the way the lab asks: the median of the series
+
+Series: v4 before the price check; v5 with the price check; v6 after compacting two bookkeeping tables; v7 after a Docker Desktop and WSL restart; v8 with the check-before-publish gate (200 shuffle partitions); **v9 with the gate and 50 shuffle partitions (the submitted pipeline)**. Runs that did not start (exit code not 0) are left out. Cold = first run; the full rebuild is one cold run per series.
+
+| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |
+|---|---|---:|---:|---:|---:|---|---|---:|
+| v4 full rebuild | 1115 | 1115 | 1115 | 1115 | 1200 | yes | yes | 6,083 |
+| v5 full rebuild | 1043 | 1043 | 1043 | 1043 | 1200 | yes | yes | 6,089 |
+| v8 full rebuild, gate | 1135 | 1135 | 1135 | 1135 | 1200 | yes | yes | 5,969 |
+| **v9 full rebuild, gate + 50 partitions** | 991 | 991 | 991 | 991 | 1200 | yes | yes | 5,940 |
+| v4 month | 176, 176, 184 | 176 | 176 | 184 | 180 | yes | no | 4,605 |
+| v5 month | 177, 183, 177 | 177 | 177 | 183 | 180 | yes | no | 5,230 |
+| v6 month | 190, 183, 176 | 190 | 183 | 190 | 180 | no | no | 5,134 |
+| v7 month | 410, 234, 226 | 410 | 234 | 410 | 180 | no | no | 6,143 |
+| v8 month, gate | 186, 181, 177 | 186 | 181 | 186 | 180 | no | no | 4,308 |
+| **v9 month, gate + 50 partitions** | 162, 164, 158 | 162 | 162 | 164 | 180 | yes | yes | 4,403 |
+
 ## AQE and shuffle-partition experiments, one-month reprocess (Feb 2026), 16 Dec, on AC power
 
 Two interleaved blocks (control, AQE off, 50, 800, AQE off + 50, control), run back to back with the history server stopped. Hypotheses: `work/profiling/experiments_aqe_shuffle.md` (committed before the runs). The earlier series (`aqe-*`, `shuf*`) was interrupted by the PC sleeping and is not used here; see `results/NOTE_aqe_shuffle_series_interrupted.txt`.

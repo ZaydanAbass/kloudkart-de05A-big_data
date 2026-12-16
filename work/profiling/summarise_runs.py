@@ -82,6 +82,29 @@ def main() -> None:
         out += family(month_v3, "One month, Feb 2026 (target 180 s)", 180)
     out += [""]
 
+    out += ["## The final pipeline, series on 16 Dec (v4 to v9), judged the way the lab asks: the median of the series", "",
+            "Series: v4 before the price check; v5 with the price check; v6 after compacting two bookkeeping tables; v7 after a Docker Desktop and WSL restart; "
+            "v8 with the check-before-publish gate (200 shuffle partitions); **v9 with the gate and 50 shuffle partitions (the submitted pipeline)**. "
+            "Runs that did not start (exit code not 0) are left out. Cold = first run; the full rebuild is one cold run per series.", "",
+            "| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |",
+            "|---|---|---:|---:|---:|---:|---|---|---:|"]
+    for title, pattern, target in (
+            ("v4 full rebuild", r"v4-full-rebuild-run\d", 1200), ("v5 full rebuild", r"v5-full-rebuild-run\d", 1200),
+            ("v8 full rebuild, gate", r"v8-gate-full-rebuild-run\d", 1200),
+            ("**v9 full rebuild, gate + 50 partitions**", r"v9-shuffle50-full-rebuild-run\d", 1200),
+            ("v4 month", r"v4-month-2026-02-run\d", 180), ("v5 month", r"v5-month-2026-02-run\d", 180),
+            ("v6 month", r"v6-month-2026-02-run\d", 180), ("v7 month", r"v7-month-2026-02-run\d", 180),
+            ("v8 month, gate", r"v8-gate-month-2026-02-run\d", 180),
+            ("**v9 month, gate + 50 partitions**", r"v9-shuffle50-month-2026-02-run\d", 180)):
+        rows = [r for r in runs("run", pattern) if r["exit"] == 0 and (r["wall"] or 0) > 10]
+        if not rows:
+            continue
+        walls = [r["wall"] for r in rows]
+        med = st.median(walls)
+        out.append(f"| {title} | {', '.join(f'{w:.0f}' for w in walls)} | {walls[0]:.0f} | {med:.0f} | {max(walls):.0f} | {target} | "
+                   f"{'yes' if med <= target else 'no'} | {'yes' if max(walls) <= target else 'no'} | {max(r['peak'] for r in rows):,.0f} |")
+    out += [""]
+
     blk = runs("run", r"blk\d-\d-")
     if blk:
         out += ["## AQE and shuffle-partition experiments, one-month reprocess (Feb 2026), 16 Dec, on AC power", "",
