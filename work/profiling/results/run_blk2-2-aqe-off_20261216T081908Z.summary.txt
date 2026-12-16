@@ -1,0 +1,9 @@
+label=blk2-2-aqe-off
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks --exp rejects-once,fast-checks,aqe-off
+exit_code=0
+wall_seconds=198
+peak_memory_mib_sampled=4631   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=324 max=406   (400 = all 4 CPUs busy)
+spark_application=local-1797409155826
+samples=77
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

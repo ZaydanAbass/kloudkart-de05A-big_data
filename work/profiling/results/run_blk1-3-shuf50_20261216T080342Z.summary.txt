@@ -1,0 +1,9 @@
+label=blk1-3-shuf50
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks --exp rejects-once,fast-checks,shuffle-50
+exit_code=0
+wall_seconds=167
+peak_memory_mib_sampled=4824   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=321 max=408   (400 = all 4 CPUs busy)
+spark_application=local-1797408229540
+samples=65
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

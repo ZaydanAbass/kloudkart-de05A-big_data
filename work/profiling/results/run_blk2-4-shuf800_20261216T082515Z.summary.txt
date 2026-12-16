@@ -1,0 +1,9 @@
+label=blk2-4-shuf800
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks --exp rejects-once,fast-checks,shuffle-800
+exit_code=0
+wall_seconds=195
+peak_memory_mib_sampled=5861   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=318 max=412   (400 = all 4 CPUs busy)
+spark_application=local-1797409522462
+samples=75
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

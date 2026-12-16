@@ -1,0 +1,9 @@
+label=blk1-6-ctrl
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks --exp rejects-once,fast-checks
+exit_code=0
+wall_seconds=182
+peak_memory_mib_sampled=5085   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=322 max=420   (400 = all 4 CPUs busy)
+spark_application=local-1797408781652
+samples=70
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)
