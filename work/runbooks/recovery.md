@@ -204,7 +204,17 @@ count is the same.
 ## 7. Routine care
 
 Run `maintain_tables.py` (report and compact, deletes only listed) after each full rebuild; add `--apply`
-when nothing is writing. Evidence snapshots are protected by tags (`finance_corrections_before`,
+when nothing is writing.
+
+**The two bookkeeping tables, `run_ledger` and `reconciliation`, need it most.** Every step of every run adds a
+tiny file to them (the run diary reached 536 files of 2 KB, the reconciliation table 204, after two days of
+runs). The checks read both on every run, and the task count of four stages went from about 44 to 182, which
+slows the one-month reprocess by a few seconds and keeps growing. Compact them every few runs, and always
+before timing anything:
+
+```bash
+$JOB/maintain_tables.py --dataset history --tables run_ledger,reconciliation
+``` Evidence snapshots are protected by tags (`finance_corrections_before`,
 `finance_corrections_after`); do not drop those tags.
 
 ## Change log
@@ -215,4 +225,4 @@ when nothing is writing. Evidence snapshots are protected by tags (`finance_corr
 | 2026-12-16 | `status.py` reports a missing table instead of failing; section 1 explains the persistent STARTED line | Rehearsal 05A-1: the first command of the runbook crashed on a fresh dataset |
 | 2026-12-16 | Orphan listing uses `maintain_tables.py --list-only` (new option); `--apply` also rewrites manifests | Rehearsal 05A-1: the listing command committed a new snapshot |
 | 2026-12-16 | Section 3 states what the footer check cannot see; new section 4 row for the price check | Rehearsal 05A-2: a re-sent export with prices times 100 passed every check |
-
+| 2026-12-16 | Section 7: compact `run_ledger` and `reconciliation` regularly | Their tiny files (536 and 204) added tasks to every run; compacted to 4 and 1 files |

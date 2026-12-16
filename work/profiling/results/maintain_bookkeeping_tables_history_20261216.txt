@@ -1,0 +1,19 @@
+application_id=local-1797425781865 apply=False
+== run_ledger
+   before: files=536 size=1.2MB smallest=2KB snapshots=592 manifests=39
+   compact: rewritten_files=537 added_files=1
+[maintain:run_ledger:compact] 5.5s rows=None snapshot=861588682648919250
+   manifests: rewritten_manifests=3 added_manifests=1
+[maintain:run_ledger:manifests] 1.8s rows=None snapshot=2862021505685878319
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=4 size=0.0MB smallest=2KB snapshots=598 manifests=2
+== reconciliation
+   before: files=204 size=0.5MB smallest=2KB snapshots=51 manifests=51
+   compact: rewritten_files=204 added_files=1
+[maintain:reconciliation:compact] 2.1s rows=None snapshot=5900811412308969606
+   manifests: rewritten_manifests=52 added_manifests=1
+[maintain:reconciliation:manifests] 1.0s rows=None snapshot=266740726779093271
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=1 size=0.0MB smallest=5KB snapshots=53 manifests=1
