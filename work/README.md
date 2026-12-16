@@ -21,6 +21,11 @@ work/run_all.sh dev      # the small development copy, for a quick check
 
 Settings are read from environment variables prefixed `KK_` (see `jobs/config.py`); nothing needs setting for the default history. Nothing in this pipeline writes to the raw exports (`history`). The Spark container mounts the data volume writable, because the lab's generator writes there; the Pandas container mounts it read-only. Rehearsals and volume tests write only to separate copies (`drill`, `scale-*`, `scale-3x-copy`).
 
+## Tested on
+
+- 16 December 2026, clean clone of commit `fa10ada` (branch `docs/consistency-fixes-and-triple-volume`): `work/run_all.sh dev` with only `.env` filled in ran to exit 0, all checks passed, and the curated tables' fingerprints match the real environment (`profiling/results/clean_clone_test_20261216.md`). The full-history rebuild was timed separately ([runtime_report.md](runtime_report.md)).
+- The final commit on `main` after merge is recorded in the submission message, because a commit cannot name its own hash.
+
 ## Where to look
 
 | What | File |
