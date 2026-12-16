@@ -100,3 +100,17 @@ Watch its memory from another terminal with `docker stats`.
 docker compose down        # stop; keeps the data, the warehouse and the jar
 docker compose down -v     # also deletes the generated data and the warehouse
 ```
+
+## 7. Lab 5A work (added by the learner)
+
+The pipeline, decisions, reports and drills built on top of this environment are in `work/`. To rebuild
+everything from a clean clone with only `.env` filled in:
+
+```bash
+work/run_all.sh          # full history; generates the raw exports first if the data volume is empty
+work/run_all.sh dev      # the small development copy
+```
+
+The steps, the deliverables and how to reproduce a timing are in [work/README.md](work/README.md). The
+supplied files above (`docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`,
+`analyst_promo_report.py`, `.env.example`) are unchanged, and so are the container limits.
