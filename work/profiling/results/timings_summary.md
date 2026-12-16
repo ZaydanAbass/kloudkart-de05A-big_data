@@ -16,6 +16,18 @@ Seconds, with minutes in brackets. Peak memory is the highest docker-stats sampl
 | Full rebuild incl. checks (target 1,200 s), cold run only | 1 | 1043 (17.4) | n/a | 1043 (17.4) | 1043 (17.4) | 5,938 | yes |
 | One month, Feb 2026 (target 180 s) | 3 | 152 (2.5) | 155 (2.6) | 155 (2.6) | 155 (2.6) | 5,293 | yes |
 
+## AQE and shuffle-partition experiments, one-month reprocess (Feb 2026), 16 Dec, on AC power
+
+Two interleaved blocks (control, AQE off, 50, 800, AQE off + 50, control), run back to back with the history server stopped. Hypotheses: `work/profiling/experiments_aqe_shuffle.md` (committed before the runs). The earlier series (`aqe-*`, `shuf*`) was interrupted by the PC sleeping and is not used here; see `results/NOTE_aqe_shuffle_series_interrupted.txt`.
+
+| Setting | Runs | Each run (s, in run order) | Median s | Min s | Max s | Peak MiB (highest sample) | Mean CPU % |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Control: AQE on, 200 partitions (adopted set) | 4 | 185, 182, 187, 196 | 186 | 182 | 196 | 5,085 | 321 |
+| AQE off, 200 partitions | 2 | 195, 198 | 196 | 195 | 198 | 4,631 | 328 |
+| AQE on, 50 partitions | 2 | 167, 164 | 166 | 164 | 167 | 4,956 | 319 |
+| AQE on, 800 partitions | 2 | 201, 195 | 198 | 195 | 201 | 5,861 | 319 |
+| AQE off, 50 partitions | 2 | 178, 170 | 174 | 170 | 178 | 4,980 | 313 |
+
 ## Spark before tuning (first pipeline version)
 
 | Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met |

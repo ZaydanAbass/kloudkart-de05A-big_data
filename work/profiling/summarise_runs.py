@@ -82,6 +82,29 @@ def main() -> None:
         out += family(month_v3, "One month, Feb 2026 (target 180 s)", 180)
     out += [""]
 
+    blk = runs("run", r"blk\d-\d-")
+    if blk:
+        out += ["## AQE and shuffle-partition experiments, one-month reprocess (Feb 2026), 16 Dec, on AC power", "",
+                "Two interleaved blocks (control, AQE off, 50, 800, AQE off + 50, control), run back to back with the "
+                "history server stopped. Hypotheses: `work/profiling/experiments_aqe_shuffle.md` (committed before the runs). "
+                "The earlier series (`aqe-*`, `shuf*`) was interrupted by the PC sleeping and is not used here; see "
+                "`results/NOTE_aqe_shuffle_series_interrupted.txt`.", "",
+                "| Setting | Runs | Each run (s, in run order) | Median s | Min s | Max s | Peak MiB (highest sample) | Mean CPU % |",
+                "|---|---:|---|---:|---:|---:|---:|---:|"]
+        for key, title in (("ctrl", "Control: AQE on, 200 partitions (adopted set)"),
+                           ("aqe-off", "AQE off, 200 partitions"),
+                           ("shuf50", "AQE on, 50 partitions"),
+                           ("shuf800", "AQE on, 800 partitions"),
+                           ("aqe-off-shuf50", "AQE off, 50 partitions")):
+            rows = sorted((r for r in blk if r["label"].split("-", 2)[2] == key), key=lambda r: r["label"])
+            if not rows:
+                continue
+            w = [r["wall"] for r in rows]
+            out.append(f"| {title} | {len(rows)} | {', '.join(f'{x:.0f}' for x in w)} | {st.median(w):.0f} | "
+                       f"{min(w):.0f} | {max(w):.0f} | {max(r['peak'] for r in rows):,.0f} | "
+                       f"{st.mean(r['cpu'] for r in rows):.0f} |")
+        out += [""]
+
     out += ["## Spark before tuning (first pipeline version)", "",
             "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met |",
             "|---|---:|---:|---:|---:|---:|---:|---|"]

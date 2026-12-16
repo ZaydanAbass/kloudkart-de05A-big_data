@@ -16,7 +16,7 @@ From the lab brief, on the lab machine with the container limits unchanged (a fi
 - **What was timed.** Wall-clock seconds of one `spark-submit` from process start to exit, taken by `work/profiling/measure_spark.sh`, which also samples `docker stats` every second (CPU and memory). Full rebuild = `build_curated.py --dataset history` (dimensions, events, order lines, corrections, reconciliation checks). One month = `build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks`. Each run starts a fresh Spark JVM.
 - **Cold and warm.** The first run of a series is called cold, the later ones warm. I did not empty the operating system's or Docker's file cache between runs, so "cold" means "first", not "cache empty". The figure compared with the target is the **worst** run, not the best.
 - **p95.** With three or four runs a 95th percentile has no meaning; the table gives the median and the worst run instead.
-- **Nothing else running.** One timed job at a time, because two Spark jobs share the four cores and distort each other. The history server (idle) was up.
+- **Nothing else running.** One timed job at a time, because two Spark jobs share the four cores and distort each other. The history server (idle) was up, except during the AQE and shuffle block, where it was stopped.
 - **Reproduce.**
   ```
   work/profiling/measure_spark.sh <label> build_curated.py --dataset history
@@ -37,9 +37,10 @@ Spark, full history (scale 1.0), 4 CPU / 6 GB. Seconds, minutes in brackets.
 | Full rebuild, final pipeline (order lines by day, reason column, two new checks) | 1 (cold) | 1,043 (17.4) | n/a | 1,043 (17.4) | **Yes**, by 157 s (13%); one run only |
 | One month (Feb 2026), first version | 3 (197 cold; 189, 203 warm) | 197 (3.3) | n/a | 203 (3.4) | **No** (target 180) |
 | One month, tuned, order lines by month | 3 (144, 144, 148) | 144 (2.4) | n/a | 148 (2.5) | **Yes** |
-| One month, final pipeline | 3 (152, 155, 155) | 155 (2.6) | n/a | 155 (2.6) | **Yes**, by 25 s (14%) |
+| One month, final pipeline, 15 Dec | 3 (152, 155, 155) | 155 (2.6) | n/a | 155 (2.6) | **Yes**, by 25 s (14%) |
+| One month, same pipeline and settings, 16 Dec (the control runs of the experiments below, on AC power) | 4 (185, 182, 187, 196) | 186 (3.1) | n/a | 196 (3.3) | **No** (target 180), by 16 s |
 
-Row counts were identical on every month run (4,419,701 events and 209,168 order lines) and every reconciliation check passed on every run. **Both targets are met at today's volume on the pipeline as submitted.**
+Row counts were identical on every month run (4,419,701 events and 209,168 order lines) and every reconciliation check passed on every run. **On 15 Dec both targets were met at today's volume on the pipeline as submitted. On 16 Dec the same code on the same machine, on AC power, took 182 to 196 s for the month, so the 3-minute target was not reproduced that day** (see "Session-to-session variability" below). The full rebuild has not been repeated since 15 Dec; I cannot say whether it would still be under 1,200 s.
 
 Memory is the tight resource. Peak sampled memory of the full rebuild was 6,143 MiB of 6,144 on the tuned run before the layout change and 5,938 on the final run; the one-month runs peaked at 4,169 and 5,293. Sampling is a floor: a spike between samples is missed.
 
@@ -107,6 +108,29 @@ Stage reports written from the history server (`stage_report.py`) are in `work/p
 
 The skew (slowest task about 80 times the median) comes from 30 large legacy files among 9,199 tiny ones. It is the biggest ratio in the run but not the bottleneck: the slowest task is about 18% of that stage's 141 s, with 30 heavy tasks for 4 cores. ADR-004 argues not to split the files; with many more cores than heavy files the 25 s task would bound the stage **[Inference, not tested]**.
 
+### Adaptive query execution and shuffle partitions
+
+Hypotheses were committed before the runs (`work/profiling/experiments_aqe_shuffle.md`, which also holds the per-prediction verdicts). One-month reprocess, final pipeline, 16 Dec, on AC power, history server stopped, two interleaved blocks of six runs; every run exited 0 and spilled nothing.
+
+| Setting | Runs (s) | Median s | Against control | Peak MiB (sampled) | Predicted | Held? |
+|---|---|---:|---:|---:|---|---|
+| Control: AQE on, 200 partitions | 185, 182, 187, 196 | 186 | n/a | 5,085 | n/a | n/a |
+| AQE off, 200 | 195, 198 | 196.5 | +10.5 s (+5.6%) | 4,631 | slower, under 15 s | Yes in size; inside the control's own spread, so not proven |
+| AQE on, 50 | 167, 164 | 165.5 | **-20.5 s (-11%)** | 4,956 | no difference (within 5 s) | **No** |
+| AQE on, 800 | 201, 195 | 198 | +12 s (+6.5%) | 5,861 | no difference, or slightly slower | Yes; memory about 0.8 GB higher, not predicted |
+| AQE off, 50 | 178, 170 | 174 | -12 s (-6.5%) | 4,980 | faster than AQE off alone; within 5 s of control | Half: faster than AQE off alone, but not within 5 s of the control |
+
+What this shows, and does not:
+- **50 partitions was faster than the control in both blocks**, and both of its runs are below all four control runs. This is the only difference I claim. It contradicts my prediction: in the stage reports several stages still ran 200 tasks with AQE on (for example a `count` stage reading 116 MB), so AQE had not shrunk them as I assumed. With 50 the same stage ran 50 tasks; with 800, 800 tasks. Fewer tasks went with faster, more tasks with slower. That "scheduling overhead of many tiny tasks" is the reason is an **[Inference]** from task counts; it was not isolated.
+- AQE off against on (+10.5 s) is as large as the spread between the controls (14 s). I do not claim AQE helps on this job.
+- 800 partitions raised peak memory by about 0.8 GB over the highest control sample while staying inside the limit (5,861 of 6,144 MiB). This matters because the pipeline already runs near the memory limit (caveat 3).
+- **Not adopted.** These are one-month runs. The full rebuild shuffles 12.6 GB and spills 462 MB; fewer, larger tasks there could spill more. Adopting 50 would need both targets re-measured, and has not been done.
+- The first series of this experiment was thrown away: the PC went to sleep for about 11 hours in the middle of one run, and the laptop had been on battery (`work/profiling/results/NOTE_aqe_shuffle_series_interrupted.txt`). `measure_spark.sh` now records the power source in every run summary.
+
+### Session-to-session variability
+
+The control of this experiment is the final pipeline with default settings, the same code as the 15 Dec month runs (152, 155, 155 s). On 16 Dec, on AC power, it took 185, 182, 187 and 196 s. The step timers barely moved (events 32 to 34 s, order lines 18 to 21 to 25 s) and mean CPU use was not lower (324% against 299%), so the extra 30 s is outside the timed steps and I did not find where. The machine is a four-core laptop with other programs open; I did not isolate the cause. What follows from it: the 25 s margin on the 3-minute target is smaller than the difference between two days on this machine, so "met" on 15 Dec is a measured fact, not a guarantee. The recommendation to the client should not rest on that margin (ADR-001, ADR-004 and the memo to Nana should state this; they do not yet).
+
 ### Layout change: order lines by month to by day
 
 | Measure | By month | By day | Change |
@@ -139,6 +163,8 @@ Of the +51 s of job time between the two full rebuilds, about +19 s sits in the 
 6. **Listing was left out of the adopted set**, although it appears to help beside the narrow pass. The final timings do not include it.
 7. **The 27 to 29% gain from tuning mixes several changes**; individual contributions beyond the table are not separated.
 8. **DuckDB and Spark do different work**, so their times are not like for like.
-9. **Tuning checklist items not run:** adaptive query execution on against off; the shuffle-partition setting (`spark.sql.shuffle.partitions`) against its default of 200; compression read time; bytes scanned; category partitioning; compaction on the history after the layout change. The hypotheses for the tuning rows were not all written before the runs (above).
+9. **Tuning checklist items not run:** compression read time; bytes scanned; category partitioning; compaction on the history after the layout change. Adaptive query execution and shuffle partitions were run (section above) on the one-month job only, with two runs per setting. The hypotheses for the x0 to x7 tuning rows were not all written before the runs; those for the AQE and shuffle experiments were.
 10. **Evidence read from the console and not saved as run files** is listed in `NOTE_midlab_dev_console_observations.txt` and `NOTE_single_machine_prefix_runs.txt`.
 11. **Machine.** Timings are for this machine and this Docker setup; another machine will give other seconds. The comparison between layouts and versions on the same machine is the claim, not the absolute figure.
+12. **The month target was not reproduced on 16 Dec** (182 to 196 s, same code, AC power); the full rebuild has not been re-run since 15 Dec. See "Session-to-session variability".
+13. **The AQE and shuffle comparisons are within one session.** Their seconds are not comparable with the 15 Dec figures, only with each other.
