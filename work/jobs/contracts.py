@@ -45,6 +45,7 @@ def classify(paths: list[str], known: dict[str, tuple]) -> dict[str, list[str]]:
                 f"{p} does not match any known schema ({', '.join(known)}). "
                 f"Against the closest: {_diff(sig, closest)}. "
                 "Nothing was processed. Check with the data owner before changing "
-                "the expected schema in schemas.py.")
+                "the expected schema in schemas.py."
+            )
         groups[name].append(p)
     return groups

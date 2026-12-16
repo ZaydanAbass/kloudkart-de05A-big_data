@@ -23,9 +23,8 @@ failing a task half-way through a large write.
 
 from __future__ import annotations
 
-from pyspark.sql import SparkSession
-
 from config import Settings
+from pyspark.sql import SparkSession
 
 _PROPS = "TBLPROPERTIES ('format-version' = '2')"
 
@@ -104,8 +103,13 @@ CREATE TABLE IF NOT EXISTS {t} (
   message      STRING
 ) USING iceberg {props}"""
 
-_DDL = {"events": _EVENTS, "order_lines": _ORDER_LINES, "rejects": _REJECTS,
-        "reconciliation": _RECONCILIATION, "run_ledger": _LEDGER}
+_DDL = {
+    "events": _EVENTS,
+    "order_lines": _ORDER_LINES,
+    "rejects": _REJECTS,
+    "reconciliation": _RECONCILIATION,
+    "run_ledger": _LEDGER,
+}
 
 # Dimension and reference tables are small and replaced whole on every run.
 DIMENSIONS = ("products", "promotions", "finance_corrections")
@@ -118,8 +122,10 @@ def ensure_tables(spark: SparkSession, cfg: Settings) -> None:
     # CREATE ... IF NOT EXISTS leaves an older table as it was; a table built before
     # the mid-lab change must be migrated, not written to with the new columns.
     if "correction_reason" not in spark.table(cfg.table("order_lines")).columns:
-        raise SystemExit(f"{cfg.table('order_lines')} has no correction_reason column: "
-                         "run evolve_order_lines.py on this dataset first")
+        raise SystemExit(
+            f"{cfg.table('order_lines')} has no correction_reason column: "
+            "run evolve_order_lines.py on this dataset first"
+        )
 
 
 def latest_snapshot_id(spark: SparkSession, table: str) -> int | None:

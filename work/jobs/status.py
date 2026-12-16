@@ -15,10 +15,9 @@ from __future__ import annotations
 
 import argparse
 
-from pyspark.sql import functions as F
-
 import gate
 from config import Settings
+from pyspark.sql import functions as F
 from spark_session import build_session
 
 FACTS = ("events", "order_lines", "rejects", "finance_corrections", "promotion_performance")
@@ -35,8 +34,17 @@ def main() -> None:
     spark.sparkContext.setLogLevel("ERROR")
     ledger = spark.table(cfg.table("run_ledger"))
 
-    runs = [r["run_id"] for r in (ledger.filter(F.col("scope") != "maintenance").select("run_id").distinct()
-                                  .orderBy(F.col("run_id").desc()).limit(args.runs).collect())]
+    runs = [
+        r["run_id"]
+        for r in (
+            ledger.filter(F.col("scope") != "maintenance")
+            .select("run_id")
+            .distinct()
+            .orderBy(F.col("run_id").desc())
+            .limit(args.runs)
+            .collect()
+        )
+    ]
     print(f"\n== last {len(runs)} run(s) of {cfg.dataset} (newest first)")
     for run_id in runs:
         rows = ledger.filter(F.col("run_id") == run_id).orderBy("recorded_at").collect()
@@ -45,7 +53,9 @@ def main() -> None:
         for r in rows:
             if r["status"] == "started":
                 if r["step"] not in closed:
-                    print(f"  {r['recorded_at']:%H:%M:%S}  {r['step']:22s} STARTED, NEVER FINISHED  <-- killed or still running")
+                    print(
+                        f"  {r['recorded_at']:%H:%M:%S}  {r['step']:22s} STARTED, NEVER FINISHED  <-- killed or still running"
+                    )
             else:
                 extra = f" snapshot={r['snapshot_id']}" if r["snapshot_id"] else ""
                 note = f" {r['message']}" if r["message"] else ""
@@ -61,15 +71,19 @@ def main() -> None:
             continue
         n = spark.table(t).count()
         print(f"\n{name}: {n:,} rows")
-        for s in spark.sql(f"SELECT committed_at, snapshot_id, operation FROM {t}.snapshots "
-                           f"ORDER BY committed_at DESC LIMIT {args.snapshots}").collect():
+        for s in spark.sql(
+            f"SELECT committed_at, snapshot_id, operation FROM {t}.snapshots "
+            f"ORDER BY committed_at DESC LIMIT {args.snapshots}"
+        ).collect():
             print(f"  snapshot {s['snapshot_id']}  {s['committed_at']:%Y-%m-%d %H:%M:%S}  {s['operation']}")
         tags = [r["name"] for r in spark.sql(f"SELECT name FROM {t}.refs WHERE type = 'TAG'").collect()]
         if tags:
             print(f"  tags: {', '.join(tags)}")
         if name == "order_lines" and (staged := gate.pending_branch(spark, cfg)):
-            print(f"  STAGED RESULT NOT PUBLISHED: branch '{gate.BRANCH}' holds snapshot {staged}, left by a run "
-                  "the gate stopped (runbooks/recovery.md, section 8)")
+            print(
+                f"  STAGED RESULT NOT PUBLISHED: branch '{gate.BRANCH}' holds snapshot {staged}, left by a run "
+                "the gate stopped (runbooks/recovery.md, section 8)"
+            )
     spark.stop()
 
 

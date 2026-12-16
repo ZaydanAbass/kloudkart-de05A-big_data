@@ -9,6 +9,7 @@ over the stages of that query's jobs, the input bytes and input records the scan
 and the tasks that did it, and reports the median across repetitions. Writes
 work/profiling/results/layout_scan_<application id>.md. Standard library only.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,9 +35,9 @@ def main() -> None:
     args = ap.parse_args()
     jobs = get(f"/applications/{args.app_id}/jobs")
     stages = {s["stageId"]: s for s in get(f"/applications/{args.app_id}/stages?status=complete")}
-    per = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))   # (q, layout) -> rep -> [bytes, records, tasks]
+    per = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))  # (q, layout) -> rep -> [bytes, records, tasks]
     for j in jobs:
-        d = (j.get("description") or "")
+        d = j.get("description") or ""
         parts = d.split("|")
         if len(parts) != 3 or not parts[2].startswith("rep"):
             continue
@@ -49,17 +50,23 @@ def main() -> None:
             acc[0] += s["inputBytes"]
             acc[1] += s["inputRecords"]
             acc[2] += s["numCompleteTasks"]
-    lines = [f"# Scan figures per query and layout ({args.app_id})", "",
-             "Input bytes and rows are what the scan stages read (the history server's stage input), summed over "
-             "the stages of each query run; the figure is the median across repetitions, with the range in brackets. "
-             "Tasks = tasks of the scan stages.", "",
-             "| Query | Layout | Reps | MB read (median) | MB range | Rows read (median) | Scan tasks (median) |",
-             "|---|---|---:|---:|---|---:|---:|"]
-    for (q, layout) in sorted(per):
+    lines = [
+        f"# Scan figures per query and layout ({args.app_id})",
+        "",
+        "Input bytes and rows are what the scan stages read (the history server's stage input), summed over "
+        "the stages of each query run; the figure is the median across repetitions, with the range in brackets. "
+        "Tasks = tasks of the scan stages.",
+        "",
+        "| Query | Layout | Reps | MB read (median) | MB range | Rows read (median) | Scan tasks (median) |",
+        "|---|---|---:|---:|---|---:|---:|",
+    ]
+    for q, layout in sorted(per):
         reps = list(per[(q, layout)].values())
         b = [r[0] / 1048576 for r in reps]
-        lines.append(f"| {q} | {layout} | {len(reps)} | {st.median(b):.1f} | {min(b):.1f} to {max(b):.1f} | "
-                     f"{int(st.median(r[1] for r in reps)):,} | {int(st.median(r[2] for r in reps)):,} |")
+        lines.append(
+            f"| {q} | {layout} | {len(reps)} | {st.median(b):.1f} | {min(b):.1f} to {max(b):.1f} | "
+            f"{int(st.median(r[1] for r in reps)):,} | {int(st.median(r[2] for r in reps)):,} |"
+        )
     text = "\n".join(lines) + "\n"
     (OUT / f"layout_scan_{args.app_id}.md").write_text(text, encoding="utf-8", newline="\n")
     print(text)

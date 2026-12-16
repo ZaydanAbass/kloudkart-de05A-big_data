@@ -26,7 +26,6 @@ Rules kept (each mirrors the Spark job, same Settings, same thresholds):
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import glob
 import os
 import sys
@@ -34,17 +33,16 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "jobs"))      # shared settings and schemas
-sys.path.insert(0, str(HERE.parent / ".pylibs"))   # engine installed by install_duckdb.sh
+sys.path.insert(0, str(HERE.parent / "jobs"))  # shared settings and schemas
+sys.path.insert(0, str(HERE.parent / ".pylibs"))  # engine installed by install_duckdb.sh
 # schemas.py declares column types with pyspark's type classes (no JVM is started
 # here); the image ships the package under SPARK_HOME/python
 _SPARK_PY = os.path.join(os.environ.get("SPARK_HOME", "/usr/local/spark"), "python")
 sys.path.extend([_SPARK_PY] + glob.glob(os.path.join(_SPARK_PY, "lib", "py4j-*-src.zip")))
 
+import contracts  # noqa: E402
 import duckdb  # noqa: E402
 import pandas as pd  # noqa: E402
-
-import contracts  # noqa: E402
 import schemas  # noqa: E402
 from config import Settings  # noqa: E402
 
@@ -71,19 +69,22 @@ def clickstream_sql(cfg: Settings, cols: str) -> str:
     platform = sorted(glob.glob(f"{cfg.clickstream_dir}/ingest_date=*/*.parquet"))
     contracts.classify(legacy, {"legacy": schemas.signature(schemas.LEGACY_CLICK)})
     contracts.classify(platform, {"platform": schemas.signature(schemas.PLATFORM_CLICK)})
-    common = ("event_id::VARCHAR AS event_id, product_id::INTEGER AS product_id, "
-              "order_id::VARCHAR AS order_id")
-    leg = (f"SELECT {common}, "
-           "CASE event_type WHEN 'page_view' THEN 'view' WHEN 'cart_add' THEN 'add_to_cart' "
-           "ELSE event_type END AS event_type, "
-           "event_ts::TIMESTAMP AS event_ts, NULL::DATE AS ingest_date, "
-           "filename AS src_file, file_row_number AS row_idx "
-           f"FROM read_parquet({[*legacy]!r}, filename=true, file_row_number=true)")
-    plat = (f"SELECT {common}, event_type::VARCHAR AS event_type, "
-            "event_ts::TIMESTAMP AS event_ts, "
-            "regexp_extract(filename, 'ingest_date=(\\d{4}-\\d{2}-\\d{2})', 1)::DATE AS ingest_date, "
-            "filename AS src_file, file_row_number AS row_idx "
-            f"FROM read_parquet({[*platform]!r}, filename=true, file_row_number=true)")
+    common = "event_id::VARCHAR AS event_id, product_id::INTEGER AS product_id, order_id::VARCHAR AS order_id"
+    leg = (
+        f"SELECT {common}, "
+        "CASE event_type WHEN 'page_view' THEN 'view' WHEN 'cart_add' THEN 'add_to_cart' "
+        "ELSE event_type END AS event_type, "
+        "event_ts::TIMESTAMP AS event_ts, NULL::DATE AS ingest_date, "
+        "filename AS src_file, file_row_number AS row_idx "
+        f"FROM read_parquet({[*legacy]!r}, filename=true, file_row_number=true)"
+    )
+    plat = (
+        f"SELECT {common}, event_type::VARCHAR AS event_type, "
+        "event_ts::TIMESTAMP AS event_ts, "
+        "regexp_extract(filename, 'ingest_date=(\\d{4}-\\d{2}-\\d{2})', 1)::DATE AS ingest_date, "
+        "filename AS src_file, file_row_number AS row_idx "
+        f"FROM read_parquet({[*platform]!r}, filename=true, file_row_number=true)"
+    )
     return f"SELECT {cols} FROM ({leg} UNION ALL {plat})"
 
 
@@ -92,8 +93,12 @@ def main() -> int:
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--threads", type=int, required=True)
     ap.add_argument("--memory-limit", required=True, help="engine memory cap, e.g. 1500MB")
-    ap.add_argument("--id-buckets", type=int, default=1,
-                    help="split the repeated-id search into this many hash parts (memory vs scans)")
+    ap.add_argument(
+        "--id-buckets",
+        type=int,
+        default=1,
+        help="split the repeated-id search into this many hash parts (memory vs scans)",
+    )
     ap.add_argument("--temp-dir", default="/tmp/duckdb_spill")
     ap.add_argument("--out", default=None, help="CSV with one row per promotion")
     args = ap.parse_args()
@@ -105,17 +110,21 @@ def main() -> int:
     con.execute(f"SET threads={args.threads}")
     con.execute(f"SET memory_limit='{args.memory_limit}'")
     con.execute(f"SET temp_directory='{args.temp_dir}'")
-    con.execute("SET preserve_insertion_order=false")   # lets big scans stream and spill
+    con.execute("SET preserve_insertion_order=false")  # lets big scans stream and spill
     con.execute("SET TimeZone='UTC'")
-    print(f"dataset={cfg.dataset} threads={args.threads} memory_limit={args.memory_limit} "
-          f"id_buckets={args.id_buckets}", flush=True)
+    print(
+        f"dataset={cfg.dataset} threads={args.threads} memory_limit={args.memory_limit} id_buckets={args.id_buckets}",
+        flush=True,
+    )
     timings: dict[str, float] = {}
     t_all = t0 = time.time()
 
     # ---- reference data (small) -------------------------------------------------
     contracts.classify([cfg.products_path], {"products": schemas.signature(schemas.PRODUCTS)})
-    con.execute(f"CREATE TABLE products AS SELECT product_id::INTEGER AS product_id, "
-                f"category::VARCHAR AS category FROM read_parquet('{cfg.products_path}')")
+    con.execute(
+        f"CREATE TABLE products AS SELECT product_id::INTEGER AS product_id, "
+        f"category::VARCHAR AS category FROM read_parquet('{cfg.products_path}')"
+    )
     con.execute(f"""CREATE TABLE promos AS SELECT
         promo_code, promo_name, category, discount_pct,
         strptime(starts_at_local, '%Y-%m-%d %H:%M') AS starts_at,
@@ -172,23 +181,30 @@ def main() -> int:
     n_events = con.execute("SELECT sum(n) FROM kept").fetchone()[0]
 
     # ---- order lines -------------------------------------------------------------
-    files = contracts.classify(sorted(glob.glob(f"{cfg.orders_dir}/export_date=*/*.parquet")), {
-        "legacy": schemas.signature(schemas.ORDERS_LEGACY),
-        "platform": schemas.signature(schemas.ORDERS_PLATFORM)})
-    cols = ("order_id::VARCHAR AS order_id, line_no::INTEGER AS line_no, product_id::INTEGER AS product_id, "
-            "quantity::INTEGER AS quantity, unit_price_ghs::DECIMAL(12,2) AS unit_price_ghs, "
-            "discount_ghs::DECIMAL(12,2) AS discount_recorded, order_ts::TIMESTAMP AS order_ts_recorded, "
-            "status::VARCHAR AS status, exported_at::TIMESTAMP AS exported_at, filename AS src_file, "
-            "regexp_extract(filename, 'export_date=(\\d{4}-\\d{2}-\\d{2})', 1)::DATE AS export_date")
+    files = contracts.classify(
+        sorted(glob.glob(f"{cfg.orders_dir}/export_date=*/*.parquet")),
+        {"legacy": schemas.signature(schemas.ORDERS_LEGACY), "platform": schemas.signature(schemas.ORDERS_PLATFORM)},
+    )
+    cols = (
+        "order_id::VARCHAR AS order_id, line_no::INTEGER AS line_no, product_id::INTEGER AS product_id, "
+        "quantity::INTEGER AS quantity, unit_price_ghs::DECIMAL(12,2) AS unit_price_ghs, "
+        "discount_ghs::DECIMAL(12,2) AS discount_recorded, order_ts::TIMESTAMP AS order_ts_recorded, "
+        "status::VARCHAR AS status, exported_at::TIMESTAMP AS exported_at, filename AS src_file, "
+        "regexp_extract(filename, 'export_date=(\\d{4}-\\d{2}-\\d{2})', 1)::DATE AS export_date"
+    )
     parts = []
     if files.get("legacy"):
-        parts.append(f"SELECT {cols}, CASE WHEN customer_id > 0 THEN 'C' || lpad(customer_id::VARCHAR, 7, '0') END "
-                     f"AS customer_id FROM read_parquet({files['legacy']!r}, filename=true)")
+        parts.append(
+            f"SELECT {cols}, CASE WHEN customer_id > 0 THEN 'C' || lpad(customer_id::VARCHAR, 7, '0') END "
+            f"AS customer_id FROM read_parquet({files['legacy']!r}, filename=true)"
+        )
     if files.get("platform"):
-        parts.append(f"SELECT {cols}, customer_id::VARCHAR AS customer_id "
-                     f"FROM read_parquet({files['platform']!r}, filename=true)")
+        parts.append(
+            f"SELECT {cols}, customer_id::VARCHAR AS customer_id "
+            f"FROM read_parquet({files['platform']!r}, filename=true)"
+        )
     con.execute(f"""CREATE TABLE lines AS
-        WITH raw AS ({' UNION ALL '.join(parts)}),
+        WITH raw AS ({" UNION ALL ".join(parts)}),
         latest AS (SELECT *, row_number() OVER (PARTITION BY order_id, line_no
                      ORDER BY exported_at DESC, export_date DESC, src_file DESC) AS rn FROM raw),
         shifted AS (
@@ -234,9 +250,12 @@ def main() -> int:
             ws, we = p.starts_at + pd.Timedelta(weeks=off), p.ends_at + pd.Timedelta(weeks=off)
             reason = None
             if off != 0:
-                overlap = ((promos["starts_at"] < we) & (promos["ends_at"] > ws)
-                           & ((promos["category"] == "ALL") | p_all | (promos["category"] == p.category))
-                           & (promos["promo_code"] != p.promo_code)).any()
+                overlap = (
+                    (promos["starts_at"] < we)
+                    & (promos["ends_at"] > ws)
+                    & ((promos["category"] == "ALL") | p_all | (promos["category"] == p.category))
+                    & (promos["promo_code"] != p.promo_code)
+                ).any()
                 if ws < h0 or we > h1:
                     reason = "outside_history"
                 elif overlap:
@@ -246,8 +265,10 @@ def main() -> int:
                 elif regime(ws.date()) != regime(p.starts_at.date()):
                     reason = "different_seasonal_regime"
             rows.append((f"{p.promo_code}/{off}", p.promo_code, off, ws, we, p.category, p_all, reason))
-    windows = pd.DataFrame(rows, columns=["w_id", "promo_code", "offset_weeks", "w_start", "w_end",
-                                          "w_category", "w_all", "excluded_reason"])
+    windows = pd.DataFrame(
+        rows,
+        columns=["w_id", "promo_code", "offset_weeks", "w_start", "w_end", "w_category", "w_all", "excluded_reason"],
+    )
     for col in ("w_start", "w_end"):  # the metrics join on whole hours; refuse anything else
         if (windows[col].dt.minute != 0).any() or (windows[col].dt.second != 0).any():
             raise SystemExit(f"a window boundary is not a whole hour ({col}); hourly counts would be inexact")
@@ -276,14 +297,20 @@ def main() -> int:
         GROUP BY h.w_id""").df()
     t0 = phase("window metrics", t0, timings)
 
-    m = (used[["w_id", "promo_code", "offset_weeks"]].merge(ev, on="w_id", how="left")
-         .merge(od, on="w_id", how="left"))
+    m = used[["w_id", "promo_code", "offset_weeks"]].merge(ev, on="w_id", how="left").merge(od, on="w_id", how="left")
     num = [c for c in m.columns if c not in ("w_id", "promo_code", "offset_weeks")]
     m[num] = m[num].astype(float).fillna(0)
-    base = (m[m["offset_weeks"] != 0].groupby("promo_code")
-            .agg(baseline_windows=("w_id", "count"), **{f"baseline_{c}": (c, "mean") for c in METRICS}))
+    base = (
+        m[m["offset_weeks"] != 0]
+        .groupby("promo_code")
+        .agg(baseline_windows=("w_id", "count"), **{f"baseline_{c}": (c, "mean") for c in METRICS})
+    )
     pm = m[m["offset_weeks"] == 0].set_index("promo_code")
-    out = promos.set_index("promo_code")[["promo_name", "category", "discount_pct", "starts_at", "ends_at"]].join(pm).join(base)
+    out = (
+        promos.set_index("promo_code")[["promo_name", "category", "discount_pct", "starts_at", "ends_at"]]
+        .join(pm)
+        .join(base)
+    )
     out["baseline_windows"] = out["baseline_windows"].fillna(0).astype(int)
     for c in ("views", "purchases", "orders", "net_revenue_ghs"):
         b = out[f"baseline_{c}"]
@@ -292,8 +319,11 @@ def main() -> int:
     t0 = phase("assemble report", t0, timings)
 
     total = time.time() - t_all
-    print(f"report_rows={len(out)} events_kept={int(n_events):,} duplicate_copies_dropped={n_losers:,} "
-          f"order_lines_kept={n_lines:,}", flush=True)
+    print(
+        f"report_rows={len(out)} events_kept={int(n_events):,} duplicate_copies_dropped={n_losers:,} "
+        f"order_lines_kept={n_lines:,}",
+        flush=True,
+    )
     print(f"total_seconds={total:.1f}", flush=True)
     if args.out:
         out.to_csv(args.out, index=False)

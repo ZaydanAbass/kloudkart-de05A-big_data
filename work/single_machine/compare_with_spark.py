@@ -22,8 +22,14 @@ from spark_session import build_session  # noqa: E402
 
 EXACT = ["views", "cart_adds", "purchases", "orders", "units", "baseline_windows"]
 MONEY = ["net_revenue_ghs"]
-ROUNDED = ["baseline_views", "baseline_cart_adds", "baseline_purchases", "baseline_orders",
-           "baseline_units", "baseline_net_revenue_ghs"]
+ROUNDED = [
+    "baseline_views",
+    "baseline_cart_adds",
+    "baseline_purchases",
+    "baseline_orders",
+    "baseline_units",
+    "baseline_net_revenue_ghs",
+]
 
 
 def main() -> int:
@@ -62,7 +68,7 @@ def main() -> int:
         bad = both_v.index[((both_v.iloc[:, 0] - both_v.iloc[:, 1]).abs() > 0.051).to_numpy()]
         nulls_differ = both[(sp.loc[both, match].isna() != du.loc[both, c].isna()).to_numpy()]
         problems += [f"{c}: {k} spark={sp.loc[k, match]} single={du.loc[k, c]}" for k in list(bad) + list(nulls_differ)]
-    print(f"compared {len(both)} promotions, {len(EXACT)+len(MONEY)+len(ROUNDED)+len(lift_cols)} columns each")
+    print(f"compared {len(both)} promotions, {len(EXACT) + len(MONEY) + len(ROUNDED) + len(lift_cols)} columns each")
     if problems:
         print(f"DIFFERENT: {len(problems)} problem(s)")
         print("\n".join(problems[:30]))

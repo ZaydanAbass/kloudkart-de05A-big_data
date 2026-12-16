@@ -21,9 +21,7 @@ _SESSION_TIME_ZONE = "UTC"
 
 
 def build_session(app_name: str, extra_conf: dict[str, str] | None = None) -> SparkSession:
-    builder = (SparkSession.builder
-               .appName(app_name)
-               .config("spark.sql.session.timeZone", _SESSION_TIME_ZONE))
+    builder = SparkSession.builder.appName(app_name).config("spark.sql.session.timeZone", _SESSION_TIME_ZONE)
     for key, value in (extra_conf or {}).items():
         builder = builder.config(key, value)
     return builder.getOrCreate()

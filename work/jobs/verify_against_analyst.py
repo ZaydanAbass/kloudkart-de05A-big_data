@@ -17,13 +17,12 @@ from __future__ import annotations
 import argparse
 import csv
 
-from pyspark.sql import functions as F
-
 from config import Settings
+from pyspark.sql import functions as F
 from spark_session import build_session
 
 # first day the platform exporter produced events (profile_history.txt, "events")
-LEGACY_ERA_END = "2025-03-01"   # also the day app order times start to be an hour late
+LEGACY_ERA_END = "2025-03-01"  # also the day app order times start to be an hour late
 
 
 def main() -> int:
@@ -34,8 +33,12 @@ def main() -> int:
     cfg = Settings.from_env(dataset=args.dataset)
     spark = build_session("kk-verify-analyst")
     spark.sparkContext.setLogLevel("ERROR")
-    ours = {r["promo_code"]: r for r in spark.table(cfg.table("promotion_performance"))
-            .filter(F.col("starts_at") < F.lit(LEGACY_ERA_END).cast("timestamp")).collect()}
+    ours = {
+        r["promo_code"]: r
+        for r in spark.table(cfg.table("promotion_performance"))
+        .filter(F.col("starts_at") < F.lit(LEGACY_ERA_END).cast("timestamp"))
+        .collect()
+    }
     # same revenue definition as hers but with returned lines counted, so the two are comparable
     with open(args.analyst, newline="", encoding="utf-8") as fh:
         hers = {r["promo_code"]: r for r in csv.DictReader(fh)}
@@ -43,8 +46,11 @@ def main() -> int:
     print(f"{'promo':10s} {'views':>14s} {'cart':>12s} {'purchases':>14s}")
     for code, o in sorted(ours.items()):
         h = hers[code]
-        pairs = [(o["views"], int(h["views"])), (o["cart_adds"], int(h["cart_adds"])),
-                 (o["purchases"], int(h["purchases"]))]
+        pairs = [
+            (o["views"], int(h["views"])),
+            (o["cart_adds"], int(h["cart_adds"])),
+            (o["purchases"], int(h["purchases"])),
+        ]
         ok = all(a == b for a, b in pairs)
         bad += not ok
         print(f"{code:10s} " + " ".join(f"{a:>6d}/{b:<6d}" for a, b in pairs) + ("" if ok else "  MISMATCH"))

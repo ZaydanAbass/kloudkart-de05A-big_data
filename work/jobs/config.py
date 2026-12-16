@@ -23,16 +23,16 @@ import re
 from dataclasses import dataclass
 
 # --- defaults: where the compose file mounts things inside the container -----
-_DEFAULT_DATA_ROOT = "/home/jovyan/data"   # volume kk-data (raw exports, read-only)
-_DEFAULT_DATASET = "history"               # "dev" is the small development copy
-_DEFAULT_CATALOG = "lake"                  # defined in spark-defaults.conf
-_DEFAULT_NAMESPACE = "kk"                  # Iceberg namespace for the real history
+_DEFAULT_DATA_ROOT = "/home/jovyan/data"  # volume kk-data (raw exports, read-only)
+_DEFAULT_DATASET = "history"  # "dev" is the small development copy
+_DEFAULT_CATALOG = "lake"  # defined in spark-defaults.conf
+_DEFAULT_NAMESPACE = "kk"  # Iceberg namespace for the real history
 
 # --- facts about the data, each backed by a line in work/profiling/results ----
 # History window the client asked for (two years). Rows outside it are not
 # loaded; each one is listed in the rejects table with its reason.
 _DEFAULT_HISTORY_START = "2024-10-01"
-_DEFAULT_HISTORY_END = "2026-10-01"        # exclusive
+_DEFAULT_HISTORY_END = "2026-10-01"  # exclusive
 # Longest gap between an event and the folder it landed in. Measured on the full
 # history: 7 days (the re-sent file); ordinary late arrivals stop at 4 days.
 # A single-month reprocess reads this many days of folders beyond the month, and
@@ -64,6 +64,7 @@ _DEFAULT_SNAPSHOT_MAX_AGE_DAYS = 7
 # that is still running (Iceberg's own default is 3 days).
 _DEFAULT_ORPHAN_MIN_AGE_HOURS = 72
 
+
 @dataclass(frozen=True)
 class Settings:
     data_root: str
@@ -83,7 +84,7 @@ class Settings:
     orphan_min_age_hours: int
 
     @classmethod
-    def from_env(cls, dataset: str | None = None) -> "Settings":
+    def from_env(cls, dataset: str | None = None) -> Settings:
         return cls(
             data_root=os.environ.get("KK_DATA_ROOT", _DEFAULT_DATA_ROOT),
             dataset=dataset or os.environ.get("KK_DATASET", _DEFAULT_DATASET),
@@ -91,20 +92,15 @@ class Settings:
             base_namespace=os.environ.get("KK_NAMESPACE", _DEFAULT_NAMESPACE),
             history_start=os.environ.get("KK_HISTORY_START", _DEFAULT_HISTORY_START),
             history_end=os.environ.get("KK_HISTORY_END", _DEFAULT_HISTORY_END),
-            max_arrival_lag_days=int(os.environ.get(
-                "KK_MAX_ARRIVAL_LAG_DAYS", _DEFAULT_MAX_ARRIVAL_LAG_DAYS)),
+            max_arrival_lag_days=int(os.environ.get("KK_MAX_ARRIVAL_LAG_DAYS", _DEFAULT_MAX_ARRIVAL_LAG_DAYS)),
             bulk_min_qty=int(os.environ.get("KK_BULK_MIN_QTY", _DEFAULT_BULK_MIN_QTY)),
-            revenue_statuses=tuple(os.environ.get(
-                "KK_REVENUE_STATUSES", _DEFAULT_REVENUE_STATUSES).split(",")),
+            revenue_statuses=tuple(os.environ.get("KK_REVENUE_STATUSES", _DEFAULT_REVENUE_STATUSES).split(",")),
             baseline_weeks=int(os.environ.get("KK_BASELINE_WEEKS", _DEFAULT_BASELINE_WEEKS)),
             dark_day_fraction=float(os.environ.get("KK_DARK_DAY_FRACTION", _DEFAULT_DARK_DAY_FRACTION)),
             hot_window_days=int(os.environ.get("KK_HOT_WINDOW_DAYS", _DEFAULT_HOT_WINDOW_DAYS)),
-            snapshot_retain_last=int(os.environ.get(
-                "KK_SNAPSHOT_RETAIN_LAST", _DEFAULT_SNAPSHOT_RETAIN_LAST)),
-            snapshot_max_age_days=int(os.environ.get(
-                "KK_SNAPSHOT_MAX_AGE_DAYS", _DEFAULT_SNAPSHOT_MAX_AGE_DAYS)),
-            orphan_min_age_hours=int(os.environ.get(
-                "KK_ORPHAN_MIN_AGE_HOURS", _DEFAULT_ORPHAN_MIN_AGE_HOURS)),
+            snapshot_retain_last=int(os.environ.get("KK_SNAPSHOT_RETAIN_LAST", _DEFAULT_SNAPSHOT_RETAIN_LAST)),
+            snapshot_max_age_days=int(os.environ.get("KK_SNAPSHOT_MAX_AGE_DAYS", _DEFAULT_SNAPSHOT_MAX_AGE_DAYS)),
+            orphan_min_age_hours=int(os.environ.get("KK_ORPHAN_MIN_AGE_HOURS", _DEFAULT_ORPHAN_MIN_AGE_HOURS)),
         )
 
     # --- raw sources: evidence, never written to -----------------------------
@@ -147,19 +143,25 @@ class Settings:
         return f"{self.catalog}.{self.namespace}.{name}"
 
     def describe(self) -> str:
-        return "\n".join(f"{k} = {v}" for k, v in (
-            ("dataset", self.dataset), ("raw_dir", self.raw_dir),
-            ("catalog", self.catalog), ("namespace", self.namespace),
-            ("history", f"{self.history_start} .. {self.history_end} (exclusive)"),
-            ("max_arrival_lag_days", self.max_arrival_lag_days),
-            ("bulk_min_qty", self.bulk_min_qty),
-            ("revenue_statuses", ",".join(self.revenue_statuses)),
-            ("baseline_weeks", self.baseline_weeks),
-            ("dark_day_fraction", self.dark_day_fraction),
-            ("hot_window_days", self.hot_window_days),
-            ("snapshot_retain_last", self.snapshot_retain_last),
-            ("snapshot_max_age_days", self.snapshot_max_age_days),
-            ("orphan_min_age_hours", self.orphan_min_age_hours)))
+        return "\n".join(
+            f"{k} = {v}"
+            for k, v in (
+                ("dataset", self.dataset),
+                ("raw_dir", self.raw_dir),
+                ("catalog", self.catalog),
+                ("namespace", self.namespace),
+                ("history", f"{self.history_start} .. {self.history_end} (exclusive)"),
+                ("max_arrival_lag_days", self.max_arrival_lag_days),
+                ("bulk_min_qty", self.bulk_min_qty),
+                ("revenue_statuses", ",".join(self.revenue_statuses)),
+                ("baseline_weeks", self.baseline_weeks),
+                ("dark_day_fraction", self.dark_day_fraction),
+                ("hot_window_days", self.hot_window_days),
+                ("snapshot_retain_last", self.snapshot_retain_last),
+                ("snapshot_max_age_days", self.snapshot_max_age_days),
+                ("orphan_min_age_hours", self.orphan_min_age_hours),
+            )
+        )
 
 
 if __name__ == "__main__":

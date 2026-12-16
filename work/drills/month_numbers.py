@@ -4,6 +4,7 @@
 
 Used by the gate test to show that a refused run left the numbers exactly as they were.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,12 +31,18 @@ def main() -> None:
     print(f"main snapshot {snap}")
     reader = spark.read.option("branch", args.branch) if args.branch else spark.read
     print(f"reading {'branch ' + args.branch if args.branch else 'main'}")
-    rows = (reader.table(cfg.table("order_lines"))
-            .withColumn("m", F.date_format("order_ts", "yyyy-MM"))
-            .filter(F.col("m").isin(args.months.split(",")))
-            .groupBy("m").agg(F.count("*").alias("lines"),
-                              F.round(F.sum(F.col("quantity") * F.col("unit_price_ghs") - F.col("discount_ghs")), 2).alias("net"))
-            .orderBy("m").collect())
+    rows = (
+        reader.table(cfg.table("order_lines"))
+        .withColumn("m", F.date_format("order_ts", "yyyy-MM"))
+        .filter(F.col("m").isin(args.months.split(",")))
+        .groupBy("m")
+        .agg(
+            F.count("*").alias("lines"),
+            F.round(F.sum(F.col("quantity") * F.col("unit_price_ghs") - F.col("discount_ghs")), 2).alias("net"),
+        )
+        .orderBy("m")
+        .collect()
+    )
     for r in rows:
         print(f"{r['m']}\t{r['lines']}\t{r['net']}")
     spark.stop()

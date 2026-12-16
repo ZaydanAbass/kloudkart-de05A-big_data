@@ -1,6 +1,6 @@
 # ADR-004: Make the rebuild faster by moving less data, and leave the uneven raw files as they are
 
-- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
 

@@ -11,6 +11,7 @@ Questions, each answered by an assertion or a printed line:
 It changes the table it is pointed at (it multiplies one month's prices by 100 on the branch, publishes,
 then rolls main back to where it started), so point it only at a scratch dataset.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,8 +38,9 @@ def main() -> None:
     spark.sparkContext.setLogLevel("ERROR")
     t = cfg.table("order_lines")
     start = f"{args.month}-01"
-    cond = ((F.col("order_ts") >= F.lit(start).cast("timestamp"))
-            & (F.col("order_ts") < F.add_months(F.lit(start).cast("date"), 1).cast("timestamp")))
+    cond = (F.col("order_ts") >= F.lit(start).cast("timestamp")) & (
+        F.col("order_ts") < F.add_months(F.lit(start).cast("date"), 1).cast("timestamp")
+    )
 
     def total(df):
         return df.filter(cond).agg(F.count("*"), F.sum("unit_price_ghs")).first()
@@ -48,13 +50,18 @@ def main() -> None:
     print(f"main before: snapshot {s0} rows,price_sum = {tuple(main_before)}")
 
     rollback_sql = f"CALL {cfg.catalog}.system.rollback_to_snapshot('{cfg.namespace}.order_lines', {s0})"
-    staged = (spark.table(t).filter(cond)
-              .withColumn("unit_price_ghs", (F.col("unit_price_ghs") * 100).cast("decimal(12,2)")))
+    staged = (
+        spark.table(t).filter(cond).withColumn("unit_price_ghs", (F.col("unit_price_ghs") * 100).cast("decimal(12,2)"))
+    )
     methods = {
-        "A writeTo(table).option('branch','audit')": lambda: staged.writeTo(t).option("branch", "audit").overwrite(cond),
+        "A writeTo(table).option('branch','audit')": lambda: (
+            staged.writeTo(t).option("branch", "audit").overwrite(cond)
+        ),
         "B writeTo('<table>.branch_audit')": lambda: staged.writeTo(f"{t}.branch_audit").overwrite(cond),
-        "C session conf spark.wap.branch=audit": lambda: (spark.conf.set("spark.wap.branch", "audit"),
-                                                           staged.writeTo(t).overwrite(cond)),
+        "C session conf spark.wap.branch=audit": lambda: (
+            spark.conf.set("spark.wap.branch", "audit"),
+            staged.writeTo(t).overwrite(cond),
+        ),
     }
     working = None
     for name, write in methods.items():
@@ -69,7 +76,9 @@ def main() -> None:
         spark.conf.unset("spark.wap.branch")
         main_moved = tables.latest_snapshot_id(spark, t) != s0
         branch_view = total(spark.read.option("branch", "audit").table(t))
-        print(f"   {name}: main moved = {main_moved}; branch sees {tuple(branch_view)}; main sees {tuple(total(spark.table(t)))}")
+        print(
+            f"   {name}: main moved = {main_moved}; branch sees {tuple(branch_view)}; main sees {tuple(total(spark.table(t)))}"
+        )
         if main_moved:
             spark.sql(rollback_sql)
         elif working is None and branch_view[1] != main_before[1]:
@@ -84,9 +93,11 @@ def main() -> None:
     spark.sql(f"CALL {cfg.catalog}.system.fast_forward('{cfg.namespace}.order_lines', 'main', 'audit')")
     s1 = tables.latest_snapshot_id(spark, t)
     snaps_after = spark.sql(f"SELECT count(*) FROM {t}.snapshots").first()[0]
-    print(f"3. after fast_forward: main head {s1} = the branch's head {branch_head}: {s1 == branch_head}; "
-          f"snapshots before/after = {snaps_before}/{snaps_after} (a pointer moved, no new commit); "
-          f"main sees {tuple(total(spark.table(t)))}")
+    print(
+        f"3. after fast_forward: main head {s1} = the branch's head {branch_head}: {s1 == branch_head}; "
+        f"snapshots before/after = {snaps_before}/{snaps_after} (a pointer moved, no new commit); "
+        f"main sees {tuple(total(spark.table(t)))}"
+    )
     assert s1 == branch_head and snaps_after == snaps_before
     spark.sql(f"ALTER TABLE {t} DROP BRANCH audit")
 

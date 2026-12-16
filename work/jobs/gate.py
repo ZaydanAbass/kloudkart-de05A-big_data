@@ -27,10 +27,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from config import Settings
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
-
-from config import Settings
 
 BRANCH = "audit"
 KEY = ["order_id", "line_no"]
@@ -44,8 +43,8 @@ class GateFailed(RuntimeError):
 class RuleCounts:
     rows: int
     duplicate_keys: int
-    broken_rows: int          # a null required column, quantity <= 0, or a discount outside 0..line total
-    above_list_price: int     # unit price above the catalogue list price: a changed unit or currency
+    broken_rows: int  # a null required column, quantity <= 0, or a discount outside 0..line total
+    above_list_price: int  # unit price above the catalogue list price: a changed unit or currency
 
     def problems(self, rows_before: int | None = None) -> list[str]:
         found = []
@@ -56,29 +55,41 @@ class RuleCounts:
         if self.broken_rows:
             found.append(f"{self.broken_rows} rows break a required-column or value rule")
         if self.above_list_price:
-            found.append(f"{self.above_list_price} lines are priced above the catalogue list price "
-                         "(a changed unit or currency?)")
+            found.append(
+                f"{self.above_list_price} lines are priced above the catalogue list price (a changed unit or currency?)"
+            )
         return found
 
 
 def order_line_rule_counts(spark: SparkSession, cfg: Settings, rows: DataFrame) -> RuleCounts:
     """The value-level rules over ``rows`` (the order lines in scope). One pass for the row rules, one for keys."""
     products = F.broadcast(spark.table(cfg.table("products")).select("product_id", "list_price_ghs"))
-    broken = (F.col("order_id").isNull() | F.col("order_ts").isNull() | F.col("customer_id").isNull()
-              | F.col("category").isNull() | (F.col("quantity") <= 0)
-              | (F.col("discount_ghs") < 0)
-              | (F.col("discount_ghs") > F.col("quantity") * F.col("unit_price_ghs")))
+    broken = (
+        F.col("order_id").isNull()
+        | F.col("order_ts").isNull()
+        | F.col("customer_id").isNull()
+        | F.col("category").isNull()
+        | (F.col("quantity") <= 0)
+        | (F.col("discount_ghs") < 0)
+        | (F.col("discount_ghs") > F.col("quantity") * F.col("unit_price_ghs"))
+    )
     above = F.coalesce(F.col("unit_price_ghs") > F.col("list_price_ghs"), F.lit(False))
-    one = (rows.join(products, "product_id", "left")
-           .agg(F.count("*").alias("rows"),
-                F.sum(F.when(broken, 1).otherwise(0)).alias("broken"),
-                F.sum(F.when(above, 1).otherwise(0)).alias("above")).first())
+    one = (
+        rows.join(products, "product_id", "left")
+        .agg(
+            F.count("*").alias("rows"),
+            F.sum(F.when(broken, 1).otherwise(0)).alias("broken"),
+            F.sum(F.when(above, 1).otherwise(0)).alias("above"),
+        )
+        .first()
+    )
     dups = rows.groupBy(*KEY).count().filter(F.col("count") > 1).count()
     return RuleCounts(int(one["rows"]), dups, int(one["broken"] or 0), int(one["above"] or 0))
 
 
-def write_checked(spark: SparkSession, cfg: Settings, df: DataFrame, cond, rows_before: int | None,
-                  **options) -> RuleCounts:
+def write_checked(
+    spark: SparkSession, cfg: Settings, df: DataFrame, cond, rows_before: int | None, **options
+) -> RuleCounts:
     """Replace the rows matching ``cond`` in order_lines with ``df``, publishing only if the audit passes."""
     table = cfg.table("order_lines")
     spark.sql(f"ALTER TABLE {table} CREATE OR REPLACE BRANCH {BRANCH}")
@@ -90,12 +101,17 @@ def write_checked(spark: SparkSession, cfg: Settings, df: DataFrame, cond, rows_
     staged = spark.read.option("branch", BRANCH).table(table).filter(cond)
     counts = order_line_rule_counts(spark, cfg, staged)
     found = counts.problems(rows_before)
-    print(f"  gate: {counts.rows:,} staged lines; duplicate keys {counts.duplicate_keys}; "
-          f"broken rows {counts.broken_rows}; above list price {counts.above_list_price}", flush=True)
+    print(
+        f"  gate: {counts.rows:,} staged lines; duplicate keys {counts.duplicate_keys}; "
+        f"broken rows {counts.broken_rows}; above list price {counts.above_list_price}",
+        flush=True,
+    )
     if found:
         raise GateFailed(
-            "not published, order_lines is unchanged: " + "; ".join(found) +
-            f". The staged result is on branch '{BRANCH}' (SELECT ... FROM {table}.branch_{BRANCH}).")
+            "not published, order_lines is unchanged: "
+            + "; ".join(found)
+            + f". The staged result is on branch '{BRANCH}' (SELECT ... FROM {table}.branch_{BRANCH})."
+        )
     spark.sql(f"CALL {cfg.catalog}.system.fast_forward('{cfg.namespace}.order_lines', 'main', '{BRANCH}')")
     spark.sql(f"ALTER TABLE {table} DROP BRANCH {BRANCH}")
     return counts

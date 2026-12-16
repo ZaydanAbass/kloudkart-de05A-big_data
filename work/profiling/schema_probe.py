@@ -7,6 +7,7 @@ Purpose: the explicit schemas used by the pipeline must come from what is
 really in the files, and any folder whose files disagree with its neighbours
 must be found before a read is written. Raw files are only read, never changed.
 """
+
 import argparse
 import collections
 import pathlib
@@ -28,16 +29,24 @@ def main():
 
     lines = []
     for source in ("clickstream", "orders"):
-        groups = collections.defaultdict(list)           # signature -> [relative paths]
+        groups = collections.defaultdict(list)  # signature -> [relative paths]
         for p in sorted((root / source).rglob("*.parquet")):
             groups[signature(p)].append(p.relative_to(root / source))
-        lines.append(f"=== {source}: {sum(map(len, groups.values())):,} files, "
-                     f"{len(groups)} distinct schema(s)")
+        lines.append(f"=== {source}: {sum(map(len, groups.values())):,} files, {len(groups)} distinct schema(s)")
         for i, (sig, files) in enumerate(sorted(groups.items(), key=lambda kv: str(kv[1][0])), 1):
-            folders = sorted({f.parts[0] + "/" + (f.parts[1] if f.parts[0] == "year=2024" or f.parts[0].startswith("year=") else "") for f in files})
-            lines.append(f"-- schema {i}: {len(files):,} files; "
-                         f"folders {folders[0].rstrip('/')} .. {folders[-1].rstrip('/')} "
-                         f"({len({f.parts[0] + str(f.parts[1:-1]) for f in files}):,} folders)")
+            folders = sorted(
+                {
+                    f.parts[0]
+                    + "/"
+                    + (f.parts[1] if f.parts[0] == "year=2024" or f.parts[0].startswith("year=") else "")
+                    for f in files
+                }
+            )
+            lines.append(
+                f"-- schema {i}: {len(files):,} files; "
+                f"folders {folders[0].rstrip('/')} .. {folders[-1].rstrip('/')} "
+                f"({len({f.parts[0] + str(f.parts[1:-1]) for f in files}):,} folders)"
+            )
             lines.extend(f"     {name}: {typ}" for name, typ in sig)
     prod = pq.read_schema(root / "reference" / "products.parquet")
     lines.append("=== reference/products.parquet")

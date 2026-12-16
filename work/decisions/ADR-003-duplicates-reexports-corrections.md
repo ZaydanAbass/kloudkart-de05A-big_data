@@ -1,6 +1,6 @@
 # ADR-003: Keep the earliest event and the latest order export; apply Finance's corrections in the table, with both versions kept
 
-- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
 

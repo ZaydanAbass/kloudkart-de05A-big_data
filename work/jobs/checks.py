@@ -15,15 +15,14 @@ the run fails with ``CheckFailed`` so a bad build never looks finished.
 
 from __future__ import annotations
 
-from pyspark import StorageLevel
-from pyspark.sql import DataFrame, SparkSession
-from pyspark.sql import functions as F
-
 import gate
 import normalise as N
 import sources
 import tuning
 from config import Settings
+from pyspark import StorageLevel
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as F
 
 
 class CheckFailed(RuntimeError):
@@ -37,8 +36,9 @@ class _Report:
         self.failures: list[str] = []
 
     def add(self, source, stage, rows, delta=None, reason=None):
-        self.rows.append((self.run_id, self.scope, source, stage, int(rows),
-                          None if delta is None else int(delta), reason))
+        self.rows.append(
+            (self.run_id, self.scope, source, stage, int(rows), None if delta is None else int(delta), reason)
+        )
 
     def expect(self, ok: bool, message: str):
         if not ok:
@@ -46,10 +46,21 @@ class _Report:
 
     def finish(self):
         from pyspark.sql.types import LongType, StringType, StructField, StructType
-        schema = StructType([StructField(n, t, True) for n, t in (
-            ("run_id", StringType()), ("scope", StringType()), ("source", StringType()),
-            ("stage", StringType()), ("rows", LongType()), ("delta", LongType()),
-            ("reason", StringType()))])
+
+        schema = StructType(
+            [
+                StructField(n, t, True)
+                for n, t in (
+                    ("run_id", StringType()),
+                    ("scope", StringType()),
+                    ("source", StringType()),
+                    ("stage", StringType()),
+                    ("rows", LongType()),
+                    ("delta", LongType()),
+                    ("reason", StringType()),
+                )
+            ]
+        )
         self.spark.createDataFrame(self.rows, schema).writeTo(self.cfg.table("reconciliation")).append()
         print("\n| Source | Stage | Rows | Delta | Reason |\n|---|---|---:|---:|---|")
         for _, _, src, stage, n, d, why in self.rows:
@@ -70,8 +81,9 @@ def _scope(df: DataFrame, col: str, month: str | None) -> DataFrame:
     if not month:
         return df
     lo, hi = sources.month_bounds(month)
-    return df.filter((F.col(col) >= F.lit(lo.isoformat()).cast("timestamp"))
-                     & (F.col(col) < F.lit(hi.isoformat()).cast("timestamp")))
+    return df.filter(
+        (F.col(col) >= F.lit(lo.isoformat()).cast("timestamp")) & (F.col(col) < F.lit(hi.isoformat()).cast("timestamp"))
+    )
 
 
 def _rejects(spark, cfg, source: str, month: str | None) -> DataFrame:
@@ -107,22 +119,29 @@ def _events(spark, cfg, rep: _Report, month: str | None):
     dropped = raw.join(cur.select("event_id"), "event_id", "left_anti")
     not_dup = rej.filter(F.col("reason") != N.DUPLICATE_EVENT)
     unexplained = dropped.join(not_dup.select(F.col("row_key").alias("event_id")), "event_id", "left_anti").count()
-    rep.add("events", "anti join: raw ids absent from curated and not rejected", unexplained, None,
-            "must be 0")
+    rep.add("events", "anti join: raw ids absent from curated and not rejected", unexplained, None, "must be 0")
     rep.expect(unexplained == 0, f"events: {unexplained} raw rows are neither curated nor rejected")
 
     dup_ids = cur.groupBy("event_id").count().filter(F.col("count") > 1).count()
     rep.expect(dup_ids == 0, f"events: {dup_ids} event_id values appear more than once")
-    nulls = cur.filter(F.col("event_id").isNull() | F.col("event_ts").isNull()
-                       | F.col("event_type").isNull() | F.col("source_system").isNull()).count()
+    nulls = cur.filter(
+        F.col("event_id").isNull()
+        | F.col("event_ts").isNull()
+        | F.col("event_type").isNull()
+        | F.col("source_system").isNull()
+    ).count()
     rep.expect(nulls == 0, f"events: {nulls} rows with a null required column")
-    lag = (cur.filter(F.col("ingest_date").isNotNull())
-           .agg(F.max(F.datediff("ingest_date", F.to_date("event_ts")))).first()[0])
-    rep.add("events", "longest arrival lag seen (days)", lag or 0, None,
-            f"limit {cfg.max_arrival_lag_days}")
-    rep.expect((lag or 0) <= cfg.max_arrival_lag_days,
-               f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
-               "a month reprocess would miss late rows")
+    lag = (
+        cur.filter(F.col("ingest_date").isNotNull())
+        .agg(F.max(F.datediff("ingest_date", F.to_date("event_ts"))))
+        .first()[0]
+    )
+    rep.add("events", "longest arrival lag seen (days)", lag or 0, None, f"limit {cfg.max_arrival_lag_days}")
+    rep.expect(
+        (lag or 0) <= cfg.max_arrival_lag_days,
+        f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
+        "a month reprocess would miss late rows",
+    )
 
 
 _NUMERIC_ID = r"^(E|ev)(0|[1-9][0-9]{0,17})$"
@@ -139,8 +158,9 @@ def _odd_id(col):
 def _id_key(col: str, numeric: bool):
     if not numeric:
         return F.col(col)
-    return (F.regexp_extract(col, r"([0-9]+)$", 1).cast("bigint") * 2
-            + F.when(F.col(col).startswith("ev"), 1).otherwise(0))
+    return F.regexp_extract(col, r"([0-9]+)$", 1).cast("bigint") * 2 + F.when(F.col(col).startswith("ev"), 1).otherwise(
+        0
+    )
 
 
 def _events_fast(spark, cfg, rep: _Report, raw: DataFrame, cur: DataFrame, rej: DataFrame):
@@ -148,22 +168,36 @@ def _events_fast(spark, cfg, rep: _Report, raw: DataFrame, cur: DataFrame, rej: 
     shape and lag; ids compared as numbers when every id has the expected shape (the
     text key otherwise); the per-id counts computed once and shared."""
     s = cur.agg(
-        F.sum(F.when(F.col("event_id").isNull() | F.col("event_ts").isNull() | F.col("event_type").isNull()
-                     | F.col("source_system").isNull(), 1).otherwise(0)).alias("nulls"),
+        F.sum(
+            F.when(
+                F.col("event_id").isNull()
+                | F.col("event_ts").isNull()
+                | F.col("event_type").isNull()
+                | F.col("source_system").isNull(),
+                1,
+            ).otherwise(0)
+        ).alias("nulls"),
         F.sum(F.when(_odd_id("event_id"), 1).otherwise(0)).alias("odd_ids"),
-        F.max(F.datediff("ingest_date", F.to_date("event_ts"))).alias("lag")).first()
+        F.max(F.datediff("ingest_date", F.to_date("event_ts"))).alias("lag"),
+    ).first()
     odd_raw = raw.filter(_odd_id("event_id")).count()
     numeric = (s["odd_ids"] or 0) == 0 and odd_raw == 0
     key = _id_key("event_id", numeric).alias("k")
-    rep.add("events", "info: id key used in the anti join", 1 if numeric else 0, None,
-            "1 = number (ids are E or ev + digits), 0 = text")
+    rep.add(
+        "events",
+        "info: id key used in the anti join",
+        1 if numeric else 0,
+        None,
+        "1 = number (ids are E or ev + digits), 0 = text",
+    )
 
     counts = cur.select(key).groupBy("k").count().persist(StorageLevel.DISK_ONLY)
     try:
         dup_ids = counts.filter(F.col("count") > 1).count()
         dropped = raw.select(key).join(counts.select("k"), "k", "left_anti")
-        not_dup = (rej.filter(F.col("reason") != N.DUPLICATE_EVENT)
-                   .select(F.col("row_key").alias("event_id")).select(key))
+        not_dup = (
+            rej.filter(F.col("reason") != N.DUPLICATE_EVENT).select(F.col("row_key").alias("event_id")).select(key)
+        )
         unexplained = dropped.join(not_dup, "k", "left_anti").count()
     finally:
         counts.unpersist()
@@ -173,9 +207,11 @@ def _events_fast(spark, cfg, rep: _Report, raw: DataFrame, cur: DataFrame, rej: 
     rep.expect((s["nulls"] or 0) == 0, f"events: {s['nulls']} rows with a null required column")
     lag = s["lag"] or 0
     rep.add("events", "longest arrival lag seen (days)", lag, None, f"limit {cfg.max_arrival_lag_days}")
-    rep.expect(lag <= cfg.max_arrival_lag_days,
-               f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
-               "a month reprocess would miss late rows")
+    rep.expect(
+        lag <= cfg.max_arrival_lag_days,
+        f"events: arrival lag {lag} days exceeds KK_MAX_ARRIVAL_LAG_DAYS={cfg.max_arrival_lag_days}; "
+        "a month reprocess would miss late rows",
+    )
 
 
 def _order_lines(spark, cfg, rep: _Report, month: str | None):
@@ -188,8 +224,11 @@ def _order_lines(spark, cfg, rep: _Report, month: str | None):
     cur_all = spark.table(cfg.table("order_lines"))
     rej_all = spark.table(cfg.table("rejects")).filter(F.col("source") == "order_lines")
     key = ["order_id", "line_no"]
-    rej_keys = (rej_all.withColumn("order_id", F.split("row_key", r"\|")[0])
-                .withColumn("line_no", F.split("row_key", r"\|")[1].cast("int")).select(*key))
+    rej_keys = (
+        rej_all.withColumn("order_id", F.split("row_key", r"\|")[0])
+        .withColumn("line_no", F.split("row_key", r"\|")[1].cast("int"))
+        .select(*key)
+    )
 
     # every raw key is curated or rejected (raw read is not limited to the month)
     gone = raw.join(cur_all.select(*key), key, "left_anti").join(rej_keys, key, "left_anti").count()
@@ -203,12 +242,16 @@ def _order_lines(spark, cfg, rep: _Report, month: str | None):
         for reason, n in sorted(by.items()):
             rep.add("order_lines", f"excluded: {reason}", n, -n, reason)
         rep.add("order_lines", "curated rows", cur_n, cur_n - raw_n)
-        rep.expect(raw_n == cur_n + sum(by.values()),
-                   f"order_lines: raw {raw_n} != curated {cur_n} + rejected {sum(by.values())}")
+        rep.expect(
+            raw_n == cur_n + sum(by.values()),
+            f"order_lines: raw {raw_n} != curated {cur_n} + rejected {sum(by.values())}",
+        )
         dropped = raw.join(cur_all.select(*key), key, "left_anti").count()
         not_super = rej_all.filter(F.col("reason") != N.SUPERSEDED_LINE).count()
-        rep.expect(dropped == not_super,
-                   f"order_lines: {dropped} raw keys absent from curated but {not_super} rejected for other reasons")
+        rep.expect(
+            dropped == not_super,
+            f"order_lines: {dropped} raw keys absent from curated but {not_super} rejected for other reasons",
+        )
 
     # The value rules are defined once, in gate.py, where they run before the rows are published; here they
     # run again on what was published. A price above the catalogue list price means the money column changed
@@ -216,38 +259,55 @@ def _order_lines(spark, cfg, rep: _Report, month: str | None):
     # are unchanged. Found by the drill 05A-2 rehearsal; on the real history the count is 0.
     cur = _scope(cur_all, "order_ts", month)
     counts = gate.order_line_rule_counts(spark, cfg, cur)
-    rep.expect(counts.duplicate_keys == 0,
-               f"order_lines: {counts.duplicate_keys} (order_id, line_no) keys appear more than once")
-    rep.expect(counts.broken_rows == 0,
-               f"order_lines: {counts.broken_rows} rows break a required-column or value rule")
+    rep.expect(
+        counts.duplicate_keys == 0,
+        f"order_lines: {counts.duplicate_keys} (order_id, line_no) keys appear more than once",
+    )
+    rep.expect(counts.broken_rows == 0, f"order_lines: {counts.broken_rows} rows break a required-column or value rule")
     rep.add("order_lines", "lines priced above the catalogue list price", counts.above_list_price, None, "must be 0")
-    rep.expect(counts.above_list_price == 0,
-               f"order_lines: {counts.above_list_price} lines are priced above the catalogue list price "
-               "(a changed unit or currency?)")
+    rep.expect(
+        counts.above_list_price == 0,
+        f"order_lines: {counts.above_list_price} lines are priced above the catalogue list price "
+        "(a changed unit or currency?)",
+    )
 
     # Finance's corrections: no matched line may still carry a different discount
     fc = spark.table(cfg.table("finance_corrections")).filter(F.col("matched_line"))
-    stale = (fc.join(cur_all, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count())
+    stale = fc.join(cur_all, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count()
     rep.add("order_lines", "lines whose discount differs from Finance's correction", stale, None, "must be 0")
     rep.expect(stale == 0, f"order_lines: {stale} corrected lines still carry the old discount")
 
     # every corrected line says why (Finance's reason), and only corrected lines do
     reasons = fc.select(*key, F.col("reason").alias("_fin_reason"))
-    no_reason = (cur_all.filter(F.col("discount_ghs") != F.col("discount_recorded_ghs"))
-                 .filter(F.col("correction_reason").isNull()).count())
-    wrong_reason = (cur_all.join(reasons, key, "left")
-                    .filter(~F.col("correction_reason").eqNullSafe(F.col("_fin_reason"))).count())
+    no_reason = (
+        cur_all.filter(F.col("discount_ghs") != F.col("discount_recorded_ghs"))
+        .filter(F.col("correction_reason").isNull())
+        .count()
+    )
+    wrong_reason = (
+        cur_all.join(reasons, key, "left").filter(~F.col("correction_reason").eqNullSafe(F.col("_fin_reason"))).count()
+    )
     rep.add("order_lines", "corrected lines without a correction_reason", no_reason, None, "must be 0")
-    rep.add("order_lines", "lines whose correction_reason differs from Finance's reason", wrong_reason, None, "must be 0")
+    rep.add(
+        "order_lines", "lines whose correction_reason differs from Finance's reason", wrong_reason, None, "must be 0"
+    )
     rep.expect(no_reason == 0, f"order_lines: {no_reason} corrected lines carry no correction_reason")
     rep.expect(wrong_reason == 0, f"order_lines: {wrong_reason} lines have a correction_reason that is not Finance's")
 
-    shifted = (cur.filter(F.col("order_ts_shift_hours") > 0)
-               .groupBy("channel").agg(F.count("*").alias("n"), F.min("order_ts").alias("first"),
-                                       F.max("order_ts").alias("last")).collect())
+    shifted = (
+        cur.filter(F.col("order_ts_shift_hours") > 0)
+        .groupBy("channel")
+        .agg(F.count("*").alias("n"), F.min("order_ts").alias("first"), F.max("order_ts").alias("last"))
+        .collect()
+    )
     for r in shifted:
-        rep.add("order_lines", f"info: hour offset removed, channel {r['channel']}", r["n"], None,
-                f"{r['first']:%Y-%m-%d} .. {r['last']:%Y-%m-%d}")
+        rep.add(
+            "order_lines",
+            f"info: hour offset removed, channel {r['channel']}",
+            r["n"],
+            None,
+            f"{r['first']:%Y-%m-%d} .. {r['last']:%Y-%m-%d}",
+        )
 
 
 def run(spark: SparkSession, cfg: Settings, run_id: str, month: str | None) -> None:

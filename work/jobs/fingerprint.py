@@ -11,9 +11,8 @@ from __future__ import annotations
 
 import argparse
 
-from pyspark.sql import functions as F
-
 from config import Settings
+from pyspark.sql import functions as F
 from spark_session import build_session
 
 _TS_COL = {"events": "event_ts", "order_lines": "order_ts"}
@@ -32,9 +31,15 @@ def main() -> None:
         df = df.withColumn("_m", F.date_format(ts, "yyyy-MM"))
         if args.month:
             df = df.filter(F.col("_m") == args.month)
-        rows = (df.groupBy("_m").agg(F.count("*").alias("rows"),
-                                     F.sum(F.xxhash64(*[c for c in df.columns if c != "_m"]).cast("decimal(38,0)")).alias("hash"))
-                .orderBy("_m").collect())
+        rows = (
+            df.groupBy("_m")
+            .agg(
+                F.count("*").alias("rows"),
+                F.sum(F.xxhash64(*[c for c in df.columns if c != "_m"]).cast("decimal(38,0)")).alias("hash"),
+            )
+            .orderBy("_m")
+            .collect()
+        )
         for r in rows:
             print(f"FP {name:12s} {r['_m']} rows={r['rows']:>9,} hash={r['hash']}")
     spark.stop()

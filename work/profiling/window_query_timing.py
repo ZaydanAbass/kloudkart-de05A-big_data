@@ -8,6 +8,7 @@ hits both layouts alike. The result is written with the noop sink so all the wor
 done and nothing is saved. Repetition 1 is reported on its own as the cold run.
 Files opened are read from the Spark UI's scan metrics, not guessed.
 """
+
 import argparse
 import datetime as dt
 import statistics as st
@@ -46,7 +47,7 @@ def run(src: str, days: int) -> float:
 
 
 print(f"application_id={spark.sparkContext.applicationId} dataset={cfg.dataset} as_of={as_of} reps={args.reps}")
-res = {(l, w): [] for l in layouts for w in windows}
+res = {(layout, w): [] for layout in layouts for w in windows}
 for rep in range(args.reps):
     for w in windows:
         for name, src in layouts.items():

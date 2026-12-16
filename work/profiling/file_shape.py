@@ -4,6 +4,7 @@
 
 Backs the 'uneven raw files' finding and the uneven-work ADR.
 """
+
 import glob
 import os
 import statistics as st
@@ -19,7 +20,9 @@ for name, pattern in groups.items():
     rows, rgs, mb = [], [], []
     for f in files:
         meta = pq.ParquetFile(f).metadata
-        rows.append(meta.num_rows); rgs.append(meta.num_row_groups); mb.append(os.path.getsize(f) / 1e6)
+        rows.append(meta.num_rows)
+        rgs.append(meta.num_row_groups)
+        mb.append(os.path.getsize(f) / 1e6)
     print(f"{name}: files={len(files)} total_rows={sum(rows):,}")
     print(f"  rows per file   min={min(rows):,} median={int(st.median(rows)):,} max={max(rows):,}")
     print(f"  row groups/file min={min(rgs)} median={int(st.median(rgs))} max={max(rgs)}")

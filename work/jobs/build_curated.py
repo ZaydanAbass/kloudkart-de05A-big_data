@@ -20,17 +20,16 @@ import datetime as dt
 import sys
 import time
 
-from pyspark.sql import DataFrame, SparkSession, Window
-from pyspark.sql import functions as F
-
 import checks
 import gate
 import normalise as N
-import tuning
 import sources
 import tables
+import tuning
 from config import Settings
 from ledger import Ledger
+from pyspark.sql import DataFrame, Window
+from pyspark.sql import functions as F
 from spark_session import build_session
 
 STEPS = ("dims", "events", "order_lines", "corrections", "checks")
@@ -50,8 +49,9 @@ def _month_filter(col: str, month: str | None):
     if not month:
         return F.lit(True)
     lo, hi = sources.month_bounds(month)
-    return (F.col(col) >= F.lit(lo.isoformat()).cast("timestamp")) & \
-           (F.col(col) < F.lit(hi.isoformat()).cast("timestamp"))
+    return (F.col(col) >= F.lit(lo.isoformat()).cast("timestamp")) & (
+        F.col(col) < F.lit(hi.isoformat()).cast("timestamp")
+    )
 
 
 def _replace(df: DataFrame, table: str, condition, **options) -> None:
@@ -118,23 +118,40 @@ def step_events(spark, cfg, ledger, run_id, month):
     cond = _month_filter("event_ts", month)
     before = _rows_in(spark, cfg.table("events"), cond)
     with ledger.step("events", cfg.table("events")) as r:
-        wide = (norm.join(F.broadcast(rejected.select("_src_file", "_row_index")),
-                          ["_src_file", "_row_index"], "left_anti")
-                if rejected is not None else flagged.filter(F.col("reject_reason").isNull()))
+        wide = (
+            norm.join(F.broadcast(rejected.select("_src_file", "_row_index")), ["_src_file", "_row_index"], "left_anti")
+            if rejected is not None
+            else flagged.filter(F.col("reject_reason").isNull())
+        )
         keep = wide.select(
-            "event_id", "session_id", "customer_id", "product_id", "event_type", "event_ts",
-            "price_ghs", "device", "city", "referrer", "order_id", "app_version",
-            "source_system", "ingest_date")
+            "event_id",
+            "session_id",
+            "customer_id",
+            "product_id",
+            "event_type",
+            "event_ts",
+            "price_ghs",
+            "device",
+            "city",
+            "referrer",
+            "order_id",
+            "app_version",
+            "source_system",
+            "ingest_date",
+        )
         _replace(keep, cfg.table("events"), cond, **_write_options())
         r["rows"] = spark.table(cfg.table("events")).count()
         r["message"] = _before_after(spark, cfg.table("events"), cond, before, month)
     with ledger.step("events_rejects", cfg.table("rejects")) as r:
         if rejected is not None:
             rej = rejected.select(
-                F.lit("events").alias("source"), F.col("event_id").alias("row_key"),
+                F.lit("events").alias("source"),
+                F.col("event_id").alias("row_key"),
                 F.col("reject_reason").alias("reason"),
                 F.date_format("event_ts", "yyyy-MM").alias("scope_month"),
-                F.col("_src_file").alias("src_file"), F.lit(run_id).alias("run_id"))
+                F.col("_src_file").alias("src_file"),
+                F.lit(run_id).alias("run_id"),
+            )
         else:
             rej = N.rejects_out(flagged, "events", F.col("event_id"), "event_ts", run_id)
         _replace_rejects(spark, cfg, rej, "events", month)
@@ -151,8 +168,10 @@ def step_order_lines(spark, cfg, ledger, run_id, month):
     ev = spark.table(cfg.table("events"))
     if month:  # a purchase event sits within hours of its order
         lo, hi = sources.month_bounds(month)
-        ev = ev.filter((F.col("event_ts") >= F.lit((lo - dt.timedelta(days=1)).isoformat()).cast("timestamp"))
-                       & (F.col("event_ts") < F.lit((hi + dt.timedelta(days=1)).isoformat()).cast("timestamp")))
+        ev = ev.filter(
+            (F.col("event_ts") >= F.lit((lo - dt.timedelta(days=1)).isoformat()).cast("timestamp"))
+            & (F.col("event_ts") < F.lit((hi + dt.timedelta(days=1)).isoformat()).cast("timestamp"))
+        )
     flagged = N.flag_orders(orders, N.purchase_times(ev), spark.table(cfg.table("products")), cfg)
     if month:
         flagged = flagged.filter(_month_filter("order_ts", month))
@@ -162,11 +181,12 @@ def step_order_lines(spark, cfg, ledger, run_id, month):
         fc_table = cfg.table("finance_corrections")
         fc = spark.table(fc_table) if spark.catalog.tableExists(fc_table) else None
         # written to a side branch, audited, and published only if the audit passes (gate.py)
-        audited = gate.write_checked(spark, cfg, N.order_lines_out(flagged, cfg, fc), cond, before,
-                                     **_write_options())
+        audited = gate.write_checked(spark, cfg, N.order_lines_out(flagged, cfg, fc), cond, before, **_write_options())
         r["rows"] = spark.table(cfg.table("order_lines")).count()
-        r["message"] = _before_after(spark, cfg.table("order_lines"), cond, before, month) or \
-            f"published after the gate: {audited.rows} lines in scope"
+        r["message"] = (
+            _before_after(spark, cfg.table("order_lines"), cond, before, month)
+            or f"published after the gate: {audited.rows} lines in scope"
+        )
     with ledger.step("order_lines_rejects", cfg.table("rejects")) as r:
         key = F.concat_ws("|", F.col("order_id"), F.col("line_no").cast("string"))
         rej = N.rejects_out(flagged, "order_lines", key, "order_ts", run_id)
@@ -187,28 +207,32 @@ def step_corrections(spark, cfg, ledger, run_id, month):
     key = ["order_id", "line_no"]
     cols = key + ["correct_discount_ghs", "reason", "raised_on"]
     # identical repeated rows collapse to one; the extra copies are listed
-    first = raw.withColumn("_rn", F.row_number().over(
-        Window.partitionBy(*cols).orderBy("_src_file")))
+    first = raw.withColumn("_rn", F.row_number().over(Window.partitionBy(*cols).orderBy("_src_file")))
     deduped = first.filter(F.col("_rn") == 1).select(*cols)
     ol = spark.table(cfg.table("order_lines"))
     with ledger.step("finance_corrections", cfg.table("finance_corrections")) as r:
-        out = (deduped.join(ol.select(*key, F.lit(True).alias("_m")), key, "left")
-               .select(*cols, F.coalesce(F.col("_m"), F.lit(False)).alias("matched_line")))
+        out = deduped.join(ol.select(*key, F.lit(True).alias("_m")), key, "left").select(
+            *cols, F.coalesce(F.col("_m"), F.lit(False)).alias("matched_line")
+        )
         out.writeTo(cfg.table("finance_corrections")).tableProperty("format-version", "2").createOrReplace()
         r["rows"] = spark.table(cfg.table("finance_corrections")).count()
     with ledger.step("corrections_rejects", cfg.table("rejects")) as r:
-        dup = (first.filter(F.col("_rn") > 1).select(
+        dup = first.filter(F.col("_rn") > 1).select(
             F.lit("finance_corrections").alias("source"),
             F.concat_ws("|", "order_id", F.col("line_no").cast("string")).alias("row_key"),
             F.lit(N.DUPLICATE_CORRECTION).alias("reason"),
             F.lit(None).cast("string").alias("scope_month"),
-            F.col("_src_file").alias("src_file"), F.lit(run_id).alias("run_id")))
-        orphan = (deduped.join(ol.select(*key), key, "left_anti").select(
+            F.col("_src_file").alias("src_file"),
+            F.lit(run_id).alias("run_id"),
+        )
+        orphan = deduped.join(ol.select(*key), key, "left_anti").select(
             F.lit("finance_corrections").alias("source"),
             F.concat_ws("|", "order_id", F.col("line_no").cast("string")).alias("row_key"),
             F.lit(N.ORPHAN_CORRECTION).alias("reason"),
             F.lit(None).cast("string").alias("scope_month"),
-            F.lit(cfg.corrections_path).alias("src_file"), F.lit(run_id).alias("run_id")))
+            F.lit(cfg.corrections_path).alias("src_file"),
+            F.lit(run_id).alias("run_id"),
+        )
         _replace(dup.unionByName(orphan), cfg.table("rejects"), F.col("source") == "finance_corrections")
         r["rows"] = spark.table(cfg.table("rejects")).filter(F.col("source") == "finance_corrections").count()
     with ledger.step("apply_corrections", cfg.table("order_lines")) as r:
@@ -218,15 +242,15 @@ def step_corrections(spark, cfg, ledger, run_id, month):
         # target table through the DataFrame API.
         todo_sql = f"""
             SELECT c.order_id, c.line_no, c.correct_discount_ghs, c.reason
-            FROM {cfg.table('finance_corrections')} c
-            JOIN {cfg.table('order_lines')} t ON t.order_id = c.order_id AND t.line_no = c.line_no
+            FROM {cfg.table("finance_corrections")} c
+            JOIN {cfg.table("order_lines")} t ON t.order_id = c.order_id AND t.line_no = c.line_no
             WHERE NOT (t.discount_ghs <=> c.correct_discount_ghs)
                OR NOT (t.correction_reason <=> c.reason)"""
         r["rows"] = spark.sql(f"SELECT count(*) FROM ({todo_sql})").first()[0]
         if r["rows"]:  # nothing to change -> no commit, no new snapshot
             before_id = tables.latest_snapshot_id(spark, cfg.table("order_lines"))
             spark.sql(f"""
-                MERGE INTO {cfg.table('order_lines')} t USING ({todo_sql}) s
+                MERGE INTO {cfg.table("order_lines")} t USING ({todo_sql}) s
                 ON t.order_id = s.order_id AND t.line_no = s.line_no
                 WHEN MATCHED THEN UPDATE SET t.discount_ghs = s.correct_discount_ghs,
                                              t.correction_reason = s.reason""")
@@ -235,16 +259,20 @@ def step_corrections(spark, cfg, ledger, run_id, month):
             # IF NOT EXISTS: the first application is the evidence; later runs keep it.
             after_id = tables.latest_snapshot_id(spark, cfg.table("order_lines"))
             for tag, snap in (("finance_corrections_before", before_id), ("finance_corrections_after", after_id)):
-                spark.sql(f"ALTER TABLE {cfg.table('order_lines')} CREATE TAG IF NOT EXISTS {tag} "
-                          f"AS OF VERSION {snap}")
+                spark.sql(f"ALTER TABLE {cfg.table('order_lines')} CREATE TAG IF NOT EXISTS {tag} AS OF VERSION {snap}")
 
 
 def step_checks(spark, cfg, ledger, run_id, month):
     checks.run(spark, cfg, run_id, month)
 
 
-_RUNNERS = {"dims": step_dims, "events": step_events, "order_lines": step_order_lines,
-            "corrections": step_corrections, "checks": step_checks}
+_RUNNERS = {
+    "dims": step_dims,
+    "events": step_events,
+    "order_lines": step_order_lines,
+    "corrections": step_corrections,
+    "checks": step_checks,
+}
 
 
 def main() -> int:
@@ -252,17 +280,23 @@ def main() -> int:
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--month", default=None, help="reprocess one month, e.g. 2026-02")
     ap.add_argument("--steps", default=",".join(STEPS))
-    ap.add_argument("--exp", default=None,
-                    help="tuning experiments to switch on (see tuning.py); default: the adopted set; v1: none")
+    ap.add_argument(
+        "--exp",
+        default=None,
+        help="tuning experiments to switch on (see tuning.py); default: the adopted set; v1: none",
+    )
     args = ap.parse_args()
     cfg = Settings.from_env(dataset=args.dataset)
     tuning.activate(args.exp)
     spark = build_session(f"kk-build-{cfg.dataset}", tuning.spark_conf())
     spark.sparkContext.setLogLevel("ERROR")
-    run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     scope = args.month or "full"
-    print(f"run {run_id} scope={scope} application_id={spark.sparkContext.applicationId} "
-          f"experiments={tuning.describe()}\n{cfg.describe()}", flush=True)
+    print(
+        f"run {run_id} scope={scope} application_id={spark.sparkContext.applicationId} "
+        f"experiments={tuning.describe()}\n{cfg.describe()}",
+        flush=True,
+    )
     tables.ensure_tables(spark, cfg)
     ledger = Ledger(spark, cfg, run_id, scope)
     t0 = time.time()

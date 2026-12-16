@@ -1,6 +1,6 @@
 # ADR-005: Correct the app orders' clock one order at a time, from each order's own purchase event
 
-- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
 

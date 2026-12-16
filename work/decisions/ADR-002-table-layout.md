@@ -1,6 +1,6 @@
 # ADR-002: Keep events by month, move order lines to days in place, and re-lay-out only the last 90 days
 
-- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
 

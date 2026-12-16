@@ -13,6 +13,7 @@ it is mounted read-only, and the runbook forbids touching it.
            the schema is unchanged, so only a value-level check can notice
   clean    an unchanged copy (the control: a new export with the expected layout)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,8 +35,10 @@ def main() -> None:
     if not args.raw.startswith("/tmp/"):
         raise SystemExit("refusing to write outside /tmp: this script is for a scratch copy only")
     new_dir = f"{args.raw}/orders/export_date={args.new_export_date}"
-    folders = [f for f in sorted(glob.glob(f"{args.raw}/orders/export_date=*")) if f != new_dir]   # never build on a file this script wrote
-    src = (f"{args.raw}/orders/export_date={args.source_export_date}" if args.source_export_date else folders[-1])
+    folders = [
+        f for f in sorted(glob.glob(f"{args.raw}/orders/export_date=*")) if f != new_dir
+    ]  # never build on a file this script wrote
+    src = f"{args.raw}/orders/export_date={args.source_export_date}" if args.source_export_date else folders[-1]
     # ParquetFile, not read_table: read_table would add the folder name as an extra partition column
     table = pq.ParquetFile(sorted(glob.glob(f"{src}/*.parquet"))[0]).read()
     if args.variant == "rename":
@@ -51,7 +54,9 @@ def main() -> None:
         table = table.set_column(i, "unit_price_ghs", pc.cast(scaled, table.schema.field("unit_price_ghs").type))
         # the re-sent export is stamped as exported on the new date, which is what makes it the "latest"
         j = table.column_names.index("exported_at")
-        stamp = pa.scalar(__import__("datetime").datetime.fromisoformat(f"{args.new_export_date}T06:00:00"), pa.timestamp("us"))
+        stamp = pa.scalar(
+            __import__("datetime").datetime.fromisoformat(f"{args.new_export_date}T06:00:00"), pa.timestamp("us")
+        )
         table = table.set_column(j, "exported_at", pa.array([stamp.as_py()] * table.num_rows, pa.timestamp("us")))
     out_dir = f"{args.raw}/orders/export_date={args.new_export_date}"
     os.makedirs(out_dir, exist_ok=True)

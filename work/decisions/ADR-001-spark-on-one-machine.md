@@ -1,6 +1,6 @@
 # ADR-001: Run the history on Spark in local mode on the existing machine; do not build a cluster
 
-- **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
 

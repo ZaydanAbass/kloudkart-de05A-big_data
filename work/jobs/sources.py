@@ -12,12 +12,11 @@ import datetime as dt
 import glob
 import re
 
-from pyspark.sql import DataFrame, SparkSession
-from pyspark.sql import functions as F
-
 import contracts
 import schemas
 from config import Settings
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as F
 
 
 def _with_src(df: DataFrame, row_index: bool = False) -> DataFrame:
@@ -42,8 +41,7 @@ def _folder_value(path: str, key: str) -> str:
     return re.search(rf"{key}=([0-9-]+)", path).group(1)
 
 
-def clickstream_files(cfg: Settings, check_footers: bool = True,
-                      month: str | None = None) -> dict[str, list[str]]:
+def clickstream_files(cfg: Settings, check_footers: bool = True, month: str | None = None) -> dict[str, list[str]]:
     """Clickstream files grouped by exporter. Folder naming picks the
     candidate group; the footer check confirms it (and raises on drift).
 
@@ -57,23 +55,22 @@ def clickstream_files(cfg: Settings, check_footers: bool = True,
     if month:
         lo, hi = month_bounds(month)
         last = hi + dt.timedelta(days=cfg.max_arrival_lag_days)
-        platform = [f for f in platform
-                    if lo <= dt.date.fromisoformat(_folder_value(f, "ingest_date")) < last]
+        platform = [f for f in platform if lo <= dt.date.fromisoformat(_folder_value(f, "ingest_date")) < last]
         wanted = {(lo.year, lo.month), (hi.year, hi.month)}
-        legacy = [f for f in legacy
-                  if (int(_folder_value(f, "year")), int(_folder_value(f, "month"))) in wanted]
+        legacy = [f for f in legacy if (int(_folder_value(f, "year")), int(_folder_value(f, "month"))) in wanted]
     if check_footers:
         contracts.classify(legacy, {"legacy": schemas.signature(schemas.LEGACY_CLICK)})
         contracts.classify(platform, {"platform": schemas.signature(schemas.PLATFORM_CLICK)})
     return {"legacy": legacy, "platform": platform}
 
 
-def read_clickstream(spark: SparkSession, cfg: Settings, check_footers: bool = True,
-                     month: str | None = None):
+def read_clickstream(spark: SparkSession, cfg: Settings, check_footers: bool = True, month: str | None = None):
     """(legacy, platform) DataFrames; either is None when no file is in scope."""
     files = clickstream_files(cfg, check_footers, month)
-    return tuple(_read_parquet(spark, spec, files[k], row_index=True) if files[k] else None
-                 for k, spec in (("legacy", schemas.LEGACY_CLICK), ("platform", schemas.PLATFORM_CLICK)))
+    return tuple(
+        _read_parquet(spark, spec, files[k], row_index=True) if files[k] else None
+        for k, spec in (("legacy", schemas.LEGACY_CLICK), ("platform", schemas.PLATFORM_CLICK))
+    )
 
 
 def order_files(cfg: Settings, month: str | None = None) -> dict[str, list[str]]:
@@ -83,15 +80,18 @@ def order_files(cfg: Settings, month: str | None = None) -> dict[str, list[str]]
     if month:
         lo, _ = month_bounds(month)
         paths = [f for f in paths if dt.date.fromisoformat(_folder_value(f, "export_date")) >= lo]
-    return contracts.classify(paths, {
-        "legacy": schemas.signature(schemas.ORDERS_LEGACY),
-        "platform": schemas.signature(schemas.ORDERS_PLATFORM)})
+    return contracts.classify(
+        paths,
+        {"legacy": schemas.signature(schemas.ORDERS_LEGACY), "platform": schemas.signature(schemas.ORDERS_PLATFORM)},
+    )
 
 
 def read_orders(spark: SparkSession, cfg: Settings, month: str | None = None):
     files = order_files(cfg, month)
-    return tuple(_read_parquet(spark, spec, files[k]) if files.get(k) else None
-                 for k, spec in (("legacy", schemas.ORDERS_LEGACY), ("platform", schemas.ORDERS_PLATFORM)))
+    return tuple(
+        _read_parquet(spark, spec, files[k]) if files.get(k) else None
+        for k, spec in (("legacy", schemas.ORDERS_LEGACY), ("platform", schemas.ORDERS_PLATFORM))
+    )
 
 
 def read_products(spark: SparkSession, cfg: Settings) -> DataFrame:
@@ -100,10 +100,13 @@ def read_products(spark: SparkSession, cfg: Settings) -> DataFrame:
 
 
 def _read_csv(spark: SparkSession, schema, path: str) -> DataFrame:
-    return _with_src(spark.read.schema(schema).option("header", True)
-                     .option("mode", "PERMISSIVE")
-                     .option("columnNameOfCorruptRecord", "_corrupt_record")
-                     .csv(path))
+    return _with_src(
+        spark.read.schema(schema)
+        .option("header", True)
+        .option("mode", "PERMISSIVE")
+        .option("columnNameOfCorruptRecord", "_corrupt_record")
+        .csv(path)
+    )
 
 
 def read_promotions(spark: SparkSession, cfg: Settings) -> DataFrame:

@@ -37,16 +37,15 @@ import argparse
 import datetime as dt
 import time
 
-from pyspark.sql import SparkSession
-from pyspark.sql import functions as F
-
 import tables
 from config import Settings
 from ledger import Ledger
+from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
 from spark_session import build_session
 
 DAY_FIELD, MONTH_FIELD = "days(order_ts)", "months(order_ts)"
-BEFORE_TAG, AFTER_TAG = "midlab_before", "midlab_after"   # set from --tag-prefix in main()
+BEFORE_TAG, AFTER_TAG = "midlab_before", "midlab_after"  # set from --tag-prefix in main()
 
 
 def _spec_fields(spark: SparkSession, table: str) -> list[str]:
@@ -65,16 +64,17 @@ def _files_of(spark: SparkSession, table: str, snapshot: str | None = None) -> d
     """Data files that hold the table's rows (current, or at a tag/snapshot), with the
     number of rows each holds. Read from the table itself, so it is what a query sees."""
     src = f"{table} VERSION AS OF '{snapshot}'" if snapshot else table
-    return {r["_file"]: r["n"] for r in spark.sql(
-        f"SELECT _file, count(*) AS n FROM {src} GROUP BY _file").collect()}
+    return {r["_file"]: r["n"] for r in spark.sql(f"SELECT _file, count(*) AS n FROM {src} GROUP BY _file").collect()}
 
 
 def _diff(before: dict, after: dict) -> str:
     kept = set(before) & set(after)
     gone, new = set(before) - set(after), set(after) - set(before)
-    return (f"{len(kept)} files untouched, {len(gone)} replaced "
-            f"({sum(before[f] for f in gone):,} rows), {len(new)} written "
-            f"({sum(after[f] for f in new):,} rows)")
+    return (
+        f"{len(kept)} files untouched, {len(gone)} replaced "
+        f"({sum(before[f] for f in gone):,} rows), {len(new)} written "
+        f"({sum(after[f] for f in new):,} rows)"
+    )
 
 
 def _lineage(spark: SparkSession, table: str, tag: str) -> list:
@@ -83,8 +83,10 @@ def _lineage(spark: SparkSession, table: str, tag: str) -> list:
     a rollback (committed later but no longer in the table's history) are not counted."""
     tagged = _tag_snapshot(spark, table, tag)
     head = tables.latest_snapshot_id(spark, table)
-    info = {r["snapshot_id"]: (r["parent_id"], r["operation"]) for r in
-            spark.sql(f"SELECT snapshot_id, parent_id, operation FROM {table}.snapshots").collect()}
+    info = {
+        r["snapshot_id"]: (r["parent_id"], r["operation"])
+        for r in spark.sql(f"SELECT snapshot_id, parent_id, operation FROM {table}.snapshots").collect()
+    }
     path, cur = [], head
     while cur is not None and cur != tagged:
         parent, op = info[cur]
@@ -99,12 +101,18 @@ def _prove_from_tags(spark: SparkSession, t: str) -> None:
     print(f"   tags: {BEFORE_TAG} -> {before_snap}; {AFTER_TAG} -> {after_snap}", flush=True)
     lin = _lineage(spark, t, BEFORE_TAG)
     first = lin[0] if lin else None
-    print(f"   snapshots after {BEFORE_TAG}: {len(lin)}; the first is {first[2] if first else None} "
-          f"with parent {first[1] if first else None}", flush=True)
+    print(
+        f"   snapshots after {BEFORE_TAG}: {len(lin)}; the first is {first[2] if first else None} "
+        f"with parent {first[1] if first else None}",
+        flush=True,
+    )
     good = bool(first) and first[1] == before_snap and first[0] == after_snap
-    print(f"   [{'ok' if good else 'FAIL'}] the first snapshot after the old state is the backfill "
-          f"({AFTER_TAG}) and its parent is the old state: the partition change and the new column "
-          f"made no snapshot of their own", flush=True)
+    print(
+        f"   [{'ok' if good else 'FAIL'}] the first snapshot after the old state is the backfill "
+        f"({AFTER_TAG}) and its parent is the old state: the partition change and the new column "
+        f"made no snapshot of their own",
+        flush=True,
+    )
     fb, fa, fn = _files_of(spark, t, BEFORE_TAG), _files_of(spark, t, AFTER_TAG), _files_of(spark, t)
     print(f"   files in {BEFORE_TAG}: {len(fb)} holding {sum(fb.values()):,} rows", flush=True)
     print(f"   {BEFORE_TAG} -> {AFTER_TAG} (the backfill): {_diff(fb, fa)}", flush=True)
@@ -117,9 +125,12 @@ def _tag_snapshot(spark: SparkSession, table: str, tag: str) -> int | None:
 
 
 def _files_by_spec(spark: SparkSession, table: str) -> dict:
-    return {r["spec_id"]: (r["files"], r["rows"]) for r in spark.sql(
-        f"SELECT spec_id, count(*) AS files, sum(record_count) AS rows "
-        f"FROM {table}.files GROUP BY spec_id").collect()}
+    return {
+        r["spec_id"]: (r["files"], r["rows"])
+        for r in spark.sql(
+            f"SELECT spec_id, count(*) AS files, sum(record_count) AS rows FROM {table}.files GROUP BY spec_id"
+        ).collect()
+    }
 
 
 def _totals(spark: SparkSession, table: str, snapshot: str | None = None) -> tuple:
@@ -129,8 +140,7 @@ def _totals(spark: SparkSession, table: str, snapshot: str | None = None) -> tup
     return (r["n"], r["disc"], r["rec"], r["net"])
 
 
-def _window_query(spark: SparkSession, table: str, lo: dt.date, hi: dt.date,
-                  snapshot: str | None = None) -> tuple:
+def _window_query(spark: SparkSession, table: str, lo: dt.date, hi: dt.date, snapshot: str | None = None) -> tuple:
     """Net revenue by day and category over [lo, hi): the analysts' question.
     Returns (rows in the result, a checksum of it)."""
     src = f"{table} VERSION AS OF '{snapshot}'" if snapshot else table
@@ -166,20 +176,28 @@ def _monthly_files_in_window(spark: SparkSession, table: str, lo: dt.date) -> in
     if "order_ts_month" not in spark.table(f"{table}.files").schema["partition"].dataType.names:
         return 0
     lo_month = (lo.year - 1970) * 12 + (lo.month - 1)
-    return spark.sql(f"SELECT count(*) FROM {table}.files WHERE partition.order_ts_month IS NOT NULL "
-                     f"AND partition.order_ts_month >= {lo_month}").first()[0]
+    return spark.sql(
+        f"SELECT count(*) FROM {table}.files WHERE partition.order_ts_month IS NOT NULL "
+        f"AND partition.order_ts_month >= {lo_month}"
+    ).first()[0]
 
 
 def _report_layout(spark, table, as_of: dt.date, label: str) -> None:
-    print(f"   layout {label}: spec fields {_spec_fields(spark, table)}; files by spec "
-          f"{_files_by_spec(spark, table)}", flush=True)
+    print(
+        f"   layout {label}: spec fields {_spec_fields(spark, table)}; files by spec {_files_by_spec(spark, table)}",
+        flush=True,
+    )
     for days in (7, 30, 90):
         lo = as_of - dt.timedelta(days=days)
         files, rows, total = _candidate_files(spark, table, lo)
         need = spark.sql(f"SELECT count(*) FROM {table} WHERE order_ts >= TIMESTAMP '{lo} 00:00:00'").first()[0]
-        print(f"   last {days:>3} days: must open {files} of {total} files holding {rows:,} lines "
-              f"to find {need:,} lines ({need / rows:.0%} of what is read)" if rows else
-              f"   last {days} days: no files", flush=True)
+        print(
+            f"   last {days:>3} days: must open {files} of {total} files holding {rows:,} lines "
+            f"to find {need:,} lines ({need / rows:.0%} of what is read)"
+            if rows
+            else f"   last {days} days: no files",
+            flush=True,
+        )
 
 
 def main() -> int:
@@ -189,8 +207,11 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="report the state and the plan; change nothing")
     ap.add_argument("--no-relayout", action="store_true", help="skip step 5 (the bounded rewrite of the hot window)")
     ap.add_argument("--tag-prefix", default="midlab", help="tags are <prefix>_before and <prefix>_after")
-    ap.add_argument("--prove-only", action="store_true",
-                    help="read-only: compare the files before and after from the tags and snapshot history")
+    ap.add_argument(
+        "--prove-only",
+        action="store_true",
+        help="read-only: compare the files before and after from the tags and snapshot history",
+    )
     args = ap.parse_args()
     global BEFORE_TAG, AFTER_TAG
     BEFORE_TAG, AFTER_TAG = f"{args.tag_prefix}_before", f"{args.tag_prefix}_after"
@@ -200,7 +221,7 @@ def main() -> int:
     t = cfg.table("order_lines")
     fc = cfg.table("finance_corrections")
     ident = f"{cfg.namespace}.order_lines"
-    run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     print(f"run {run_id} application_id={spark.sparkContext.applicationId}\n{cfg.describe()}", flush=True)
 
     if args.prove_only:
@@ -211,16 +232,23 @@ def main() -> int:
     newest = spark.sql(f"SELECT max(order_ts) FROM {t}").first()[0]
     as_of = dt.date.fromisoformat(args.as_of) if args.as_of else newest.date() + dt.timedelta(days=1)
     lo = as_of - dt.timedelta(days=cfg.hot_window_days)
-    print(f"window: {lo} .. {as_of} (exclusive), {cfg.hot_window_days} days back from the day after the newest line",
-          flush=True)
+    print(
+        f"window: {lo} .. {as_of} (exclusive), {cfg.hot_window_days} days back from the day after the newest line",
+        flush=True,
+    )
 
     print("\n== 1. state before", flush=True)
     snaps_before = spark.sql(f"SELECT count(*) FROM {t}.snapshots").first()[0]
     before = _totals(spark, t)
     q_before = _window_query(spark, t, lo, as_of)
     print(f"   rows={before[0]:,} discount={before[1]} recorded_discount={before[2]} net={before[3]}", flush=True)
-    print(f"   window query (net by day and category): groups={q_before[0]} lines={q_before[1]} net={q_before[2]}", flush=True)
-    print(f"   snapshots={snaps_before} columns_have_reason={'correction_reason' in spark.table(t).columns}", flush=True)
+    print(
+        f"   window query (net by day and category): groups={q_before[0]} lines={q_before[1]} net={q_before[2]}",
+        flush=True,
+    )
+    print(
+        f"   snapshots={snaps_before} columns_have_reason={'correction_reason' in spark.table(t).columns}", flush=True
+    )
     _report_layout(spark, t, as_of, "before")
     if args.dry_run:
         print("\ndry run: nothing changed", flush=True)
@@ -232,8 +260,10 @@ def main() -> int:
     with ledger.step("midlab:tag_before", t) as r:
         snap = tables.latest_snapshot_id(spark, t)
         spark.sql(f"ALTER TABLE {t} CREATE TAG IF NOT EXISTS {BEFORE_TAG} AS OF VERSION {snap}")
-        r["message"] = (f"tag {BEFORE_TAG} -> snapshot {_tag_snapshot(spark, t, BEFORE_TAG)} "
-                        f"(current snapshot {snap}; an existing tag is never moved)")
+        r["message"] = (
+            f"tag {BEFORE_TAG} -> snapshot {_tag_snapshot(spark, t, BEFORE_TAG)} "
+            f"(current snapshot {snap}; an existing tag is never moved)"
+        )
         print(f"   {r['message']}", flush=True)
 
     files0, snap0 = _files_of(spark, t), tables.latest_snapshot_id(spark, t)
@@ -252,8 +282,11 @@ def main() -> int:
             r["message"] = f"{time.perf_counter() - t0:.2f}s; spec now {_spec_fields(spark, t)}"
         print(f"   {r['message']}", flush=True)
     snaps_mid = spark.sql(f"SELECT count(*) FROM {t}.snapshots").first()[0]
-    print(f"   snapshots {snaps_before} -> {snaps_mid} (a metadata operation makes none); "
-          f"files by spec {_files_by_spec(spark, t)}", flush=True)
+    print(
+        f"   snapshots {snaps_before} -> {snaps_mid} (a metadata operation makes none); "
+        f"files by spec {_files_by_spec(spark, t)}",
+        flush=True,
+    )
 
     print("\n== 4. add correction_reason and backfill it", flush=True)
     with ledger.step("midlab:add_column", t) as r:
@@ -261,18 +294,26 @@ def main() -> int:
             r["message"] = "column exists already"
         else:
             t0 = time.perf_counter()
-            spark.sql(f"ALTER TABLE {t} ADD COLUMN correction_reason STRING "
-                      f"COMMENT 'Finance reason, set on every line that has a correction row; NULL otherwise' "
-                      f"AFTER discount_ghs")
+            spark.sql(
+                f"ALTER TABLE {t} ADD COLUMN correction_reason STRING "
+                f"COMMENT 'Finance reason, set on every line that has a correction row; NULL otherwise' "
+                f"AFTER discount_ghs"
+            )
             r["message"] = f"added in {time.perf_counter() - t0:.2f}s (metadata only)"
         print(f"   {r['message']}", flush=True)
     files1, snap1 = _files_of(spark, t), tables.latest_snapshot_id(spark, t)
     part_names = spark.table(f"{t}.files").schema["partition"].dataType.names
-    with_day = (spark.sql(f"SELECT count(*) FROM {t}.files WHERE partition.order_ts_day IS NOT NULL").first()[0]
-                if "order_ts_day" in part_names else 0)
-    print(f"   file-level proof, steps 3 and 4a: snapshot {snap0} -> {snap1}; {_diff(files0, files1)}; "
-          f"files with a day value in their partition data: {with_day} (older files show null for the "
-          f"new field, as the lab says they should)", flush=True)
+    with_day = (
+        spark.sql(f"SELECT count(*) FROM {t}.files WHERE partition.order_ts_day IS NOT NULL").first()[0]
+        if "order_ts_day" in part_names
+        else 0
+    )
+    print(
+        f"   file-level proof, steps 3 and 4a: snapshot {snap0} -> {snap1}; {_diff(files0, files1)}; "
+        f"files with a day value in their partition data: {with_day} (older files show null for the "
+        f"new field, as the lab says they should)",
+        flush=True,
+    )
     with ledger.step("midlab:backfill_reason", t) as r:
         todo = spark.sql(f"""SELECT count(*) FROM {fc} c JOIN {t} o
                              ON o.order_id = c.order_id AND o.line_no = c.line_no
@@ -292,8 +333,11 @@ def main() -> int:
     files2 = _files_of(spark, t)
     print(f"   file-level proof, backfill: {_diff(files1, files2)}", flush=True)
     spark.sql(f"ALTER TABLE {t} CREATE TAG IF NOT EXISTS {AFTER_TAG} AS OF VERSION {snap_after}")
-    print(f"   tag {AFTER_TAG} -> snapshot {_tag_snapshot(spark, t, AFTER_TAG)} "
-          f"(current snapshot {snap_after}; an existing tag is never moved)", flush=True)
+    print(
+        f"   tag {AFTER_TAG} -> snapshot {_tag_snapshot(spark, t, AFTER_TAG)} "
+        f"(current snapshot {snap_after}; an existing tag is never moved)",
+        flush=True,
+    )
 
     if not args.no_relayout:
         print(f"\n== 5. re-lay-out the last {cfg.hot_window_days} days by day (bounded rewrite)", flush=True)
@@ -305,9 +349,11 @@ def main() -> int:
                     table => '{ident}',
                     where => "order_ts >= TIMESTAMP '{lo} 00:00:00'",
                     options => map('rewrite-all', 'true'))""").first()
-                r["message"] = (f"{pending} monthly file(s) in the window: "
-                                f"rewritten_files={res['rewritten_data_files_count']} "
-                                f"added_files={res['added_data_files_count']} in {time.perf_counter() - t0:.1f}s")
+                r["message"] = (
+                    f"{pending} monthly file(s) in the window: "
+                    f"rewritten_files={res['rewritten_data_files_count']} "
+                    f"added_files={res['added_data_files_count']} in {time.perf_counter() - t0:.1f}s"
+                )
             else:
                 r["message"] = "no file of the window is still laid out by month; nothing to do"
             print(f"   {r['message']}", flush=True)
@@ -330,20 +376,32 @@ def main() -> int:
     check("steps 3 and 4a made no snapshot and replaced no file", snap0 == snap1 and files0 == files1)
     check("row count and money totals unchanged by the migration", before == after)
     check("the last-N-days query returns the same result", q_before == q_after)
-    matched = spark.sql(f"SELECT count(*) FROM {fc} c JOIN {t} o ON o.order_id = c.order_id "
-                        f"AND o.line_no = c.line_no").first()[0]
+    matched = spark.sql(
+        f"SELECT count(*) FROM {fc} c JOIN {t} o ON o.order_id = c.order_id AND o.line_no = c.line_no"
+    ).first()[0]
     with_reason = spark.sql(f"SELECT count(*) FROM {t} WHERE correction_reason IS NOT NULL").first()[0]
     check(f"lines with a reason ({with_reason}) = lines Finance corrected ({matched})", with_reason == matched)
-    no_reason = spark.sql(f"SELECT count(*) FROM {t} WHERE discount_ghs <> discount_recorded_ghs "
-                          f"AND correction_reason IS NULL").first()[0]
+    no_reason = spark.sql(
+        f"SELECT count(*) FROM {t} WHERE discount_ghs <> discount_recorded_ghs AND correction_reason IS NULL"
+    ).first()[0]
     check(f"lines whose discount changed but carry no reason: {no_reason}", no_reason == 0)
-    print("   reasons:", [(r[0], r[1]) for r in spark.sql(
-        f"SELECT correction_reason, count(*) FROM {t} WHERE correction_reason IS NOT NULL GROUP BY 1").collect()],
-        flush=True)
+    print(
+        "   reasons:",
+        [
+            (r[0], r[1])
+            for r in spark.sql(
+                f"SELECT correction_reason, count(*) FROM {t} WHERE correction_reason IS NOT NULL GROUP BY 1"
+            ).collect()
+        ],
+        flush=True,
+    )
     old_cols = spark.sql(f"SELECT * FROM {t} VERSION AS OF '{BEFORE_TAG}'").columns
     old = _totals(spark, t, BEFORE_TAG)
-    print(f"   time travel to tag {BEFORE_TAG}: rows={old[0]:,}; has correction_reason column: "
-          f"{'correction_reason' in old_cols}", flush=True)
+    print(
+        f"   time travel to tag {BEFORE_TAG}: rows={old[0]:,}; has correction_reason column: "
+        f"{'correction_reason' in old_cols}",
+        flush=True,
+    )
     check("the old table state is still readable and equal to what it was", old == before)
     print(f"\n{'OK' if ok else 'FAILED'}", flush=True)
     return 0 if ok else 1
