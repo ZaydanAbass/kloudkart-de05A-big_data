@@ -1,0 +1,7 @@
+main before: snapshot 4974330597877049809 rows,price_sum = (5283, Decimal('3451196.22'))
+   A writeTo(table).option('branch','audit'): main moved = True; branch sees (5283, Decimal('3451196.22')); main sees (5283, Decimal('345119622.00'))
+   B writeTo('<table>.branch_audit'): main moved = False; branch sees (5283, Decimal('345119622.00')); main sees (5283, Decimal('3451196.22'))
+1/2. the method that left main untouched and put the rows on the branch: B writeTo('<table>.branch_audit')
+3. after fast_forward: main head 5066150354026524855 = the branch's head 5066150354026524855: True; snapshots before/after = 10/10 (a pointer moved, no new commit); main sees (5283, Decimal('345119622.00'))
+   rolled main back to 4974330597877049809: (5283, Decimal('3451196.22')) (equal to the start: True)
+4. a branch can be created on a table with no snapshot: yes

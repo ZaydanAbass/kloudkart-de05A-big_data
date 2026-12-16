@@ -19,6 +19,7 @@ from pyspark import StorageLevel
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
+import gate
 import normalise as N
 import sources
 import tuning
@@ -209,24 +210,20 @@ def _order_lines(spark, cfg, rep: _Report, month: str | None):
         rep.expect(dropped == not_super,
                    f"order_lines: {dropped} raw keys absent from curated but {not_super} rejected for other reasons")
 
+    # The value rules are defined once, in gate.py, where they run before the rows are published; here they
+    # run again on what was published. A price above the catalogue list price means the money column changed
+    # meaning (for example pesewas instead of cedis), which the file-footer check cannot see: names and types
+    # are unchanged. Found by the drill 05A-2 rehearsal; on the real history the count is 0.
     cur = _scope(cur_all, "order_ts", month)
-    dups = cur.groupBy(*key).count().filter(F.col("count") > 1).count()
-    rep.expect(dups == 0, f"order_lines: {dups} (order_id, line_no) keys appear more than once")
-    bad = cur.filter(
-        F.col("order_id").isNull() | F.col("order_ts").isNull() | F.col("customer_id").isNull()
-        | F.col("category").isNull() | (F.col("quantity") <= 0)
-        | (F.col("discount_ghs") < 0)
-        | (F.col("discount_ghs") > F.col("quantity") * F.col("unit_price_ghs"))).count()
-    rep.expect(bad == 0, f"order_lines: {bad} rows break a required-column or value rule")
-
-    # A price above the catalogue list price means the money column changed meaning (for example pesewas
-    # instead of cedis). The file-footer check cannot see that: names and types are unchanged. Found by the
-    # drill 05A-2 rehearsal; on the real history the count is 0 (no line is priced above its list price).
-    above_list = (cur.join(spark.table(cfg.table("products")).select("product_id", "list_price_ghs"), "product_id")
-                  .filter(F.col("unit_price_ghs") > F.col("list_price_ghs")).count())
-    rep.add("order_lines", "lines priced above the catalogue list price", above_list, None, "must be 0")
-    rep.expect(above_list == 0,
-               f"order_lines: {above_list} lines are priced above the catalogue list price (a changed unit or currency?)")
+    counts = gate.order_line_rule_counts(spark, cfg, cur)
+    rep.expect(counts.duplicate_keys == 0,
+               f"order_lines: {counts.duplicate_keys} (order_id, line_no) keys appear more than once")
+    rep.expect(counts.broken_rows == 0,
+               f"order_lines: {counts.broken_rows} rows break a required-column or value rule")
+    rep.add("order_lines", "lines priced above the catalogue list price", counts.above_list_price, None, "must be 0")
+    rep.expect(counts.above_list_price == 0,
+               f"order_lines: {counts.above_list_price} lines are priced above the catalogue list price "
+               "(a changed unit or currency?)")
 
     # Finance's corrections: no matched line may still carry a different discount
     fc = spark.table(cfg.table("finance_corrections")).filter(F.col("matched_line"))

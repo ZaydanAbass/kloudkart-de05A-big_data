@@ -1,0 +1,29 @@
+
+== last 1 run(s) of drill (newest first)
+
+run 20261216T142558Z  scope=full
+  14:26:49  order_lines            failed    GateFailed: not published, order_lines is unchanged: 5272 lines are priced above the catalogue list price (a changed unit or currency?). The staged result is on branch 'audit' (SELECT ... FROM lake.kk_drill.order_lines.branch_audit).
+
+== tables
+
+events: 2,156,785 rows
+  snapshot 5849666406011645207  2026-12-16 10:56:44  replace
+  snapshot 4847872656541481601  2026-12-16 10:53:24  overwrite
+  snapshot 4312117215589438488  2026-12-16 10:39:43  overwrite
+
+order_lines: 101,727 rows
+  snapshot 9121421845357817291  2026-12-16 14:26:34  overwrite
+  snapshot 5066150354026524855  2026-12-16 14:23:11  overwrite
+  snapshot 2665076711763590001  2026-12-16 14:23:08  overwrite
+  tags: finance_corrections_after, finance_corrections_before
+  STAGED RESULT NOT PUBLISHED: branch 'audit' holds snapshot 9121421845357817291, left by a run the gate stopped (runbooks/recovery.md, section 8)
+
+rejects: 12,591 rows
+  snapshot 3872207956985205184  2026-12-16 11:09:23  overwrite
+  snapshot 7580301578009296310  2026-12-16 11:00:35  overwrite
+  snapshot 367241537231299330  2026-12-16 10:53:28  overwrite
+
+finance_corrections: 33 rows
+  snapshot 1558712074528313146  2026-12-16 10:40:18  overwrite
+
+promotion_performance: table does not exist yet

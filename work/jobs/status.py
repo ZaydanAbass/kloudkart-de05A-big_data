@@ -7,7 +7,8 @@ It changes nothing. The runbook uses it first, always: it shows
      COMMITTED or FAILED (a job killed mid-write looks exactly like that);
   2. the latest snapshots of each fact table (Iceberg's own history: a write that
      was killed before its commit leaves no snapshot);
-  3. row counts, and the table's tags (evidence snapshots kept from expiry).
+  3. row counts, and the table's tags (evidence snapshots kept from expiry);
+  4. a staged order-lines result that the gate refused to publish (branch 'audit').
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import argparse
 
 from pyspark.sql import functions as F
 
+import gate
 from config import Settings
 from spark_session import build_session
 
@@ -65,6 +67,9 @@ def main() -> None:
         tags = [r["name"] for r in spark.sql(f"SELECT name FROM {t}.refs WHERE type = 'TAG'").collect()]
         if tags:
             print(f"  tags: {', '.join(tags)}")
+        if name == "order_lines" and (staged := gate.pending_branch(spark, cfg)):
+            print(f"  STAGED RESULT NOT PUBLISHED: branch '{gate.BRANCH}' holds snapshot {staged}, left by a run "
+                  "the gate stopped (runbooks/recovery.md, section 8)")
     spark.stop()
 
 

@@ -1,0 +1,9 @@
+14:25:15 1. numbers before
+14:25:46 2. drop the pesewas export into the scratch raw copy
+14:25:47 3. run order_lines (full) with the gate: must be refused
+exit code of the refused run: 1
+14:26:51 4. numbers after the refused run, and the staged result on the branch
+14:28:09 5. remove the bad export (the data owner's fix) and run again: must publish
+exit code of the recovery run: 0
+14:29:18 6. numbers and status after the recovery run
+14:30:08 done

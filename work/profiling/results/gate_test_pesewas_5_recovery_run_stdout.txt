@@ -1,0 +1,70 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/16 14:28:11 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/16 14:28:14 INFO SparkContext: Running Spark version 4.1.2
+26/12/16 14:28:14 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/16 14:28:14 INFO SparkContext: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/16 14:28:14 INFO ResourceUtils: ==============================================================
+26/12/16 14:28:14 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/16 14:28:14 INFO ResourceUtils: ==============================================================
+26/12/16 14:28:14 INFO SparkContext: Submitted application: kk-build-drill
+26/12/16 14:28:14 INFO SecurityManager: Changing view acls to: jovyan
+26/12/16 14:28:14 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/16 14:28:14 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/16 14:28:14 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/16 14:28:14 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/16 14:28:14 INFO Utils: Successfully started service 'sparkDriver' on port 38069.
+26/12/16 14:28:15 INFO SparkEnv: Registering MapOutputTracker
+26/12/16 14:28:15 INFO SparkEnv: Registering BlockManagerMaster
+26/12/16 14:28:15 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/16 14:28:15 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/16 14:28:15 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/16 14:28:15 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-4b3f6b89-1f66-4db5-97e6-82eb99caeee2
+26/12/16 14:28:15 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/16 14:28:15 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/16 14:28:15 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/16 14:28:15 INFO SparkContext: Added JAR file:///opt/iceberg/iceberg-spark-runtime-4.1_2.13-1.11.0.jar at spark://1b01b7721d5e:38069/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797431294512
+26/12/16 14:28:15 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/16 14:28:15 INFO ResourceProfile: Limiting resource is cpu
+26/12/16 14:28:15 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/16 14:28:15 INFO SecurityManager: Changing view acls to: jovyan
+26/12/16 14:28:15 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/16 14:28:15 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/16 14:28:15 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/16 14:28:15 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/16 14:28:15 INFO Executor: Starting executor ID driver on host 1b01b7721d5e
+26/12/16 14:28:15 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/16 14:28:15 INFO Executor: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/16 14:28:15 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/16 14:28:15 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@4e65c85e for default.
+26/12/16 14:28:15 INFO Executor: Fetching spark://1b01b7721d5e:38069/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797431294512
+26/12/16 14:28:15 INFO TransportClientFactory: Successfully created connection to 1b01b7721d5e/172.20.0.2:38069 after 37 ms (0 ms spent in bootstraps)
+26/12/16 14:28:15 INFO Utils: Fetching spark://1b01b7721d5e:38069/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to /tmp/spark-35bc7b2f-0717-4eb7-9c79-9ffef587ccfa/userFiles-0b05027f-20ae-4015-8236-2fb8c1ee5ae7/fetchFileTemp13383967625539551096.tmp
+26/12/16 14:28:16 INFO Executor: Adding file:/tmp/spark-35bc7b2f-0717-4eb7-9c79-9ffef587ccfa/userFiles-0b05027f-20ae-4015-8236-2fb8c1ee5ae7/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to class loader default
+26/12/16 14:28:16 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 32967.
+26/12/16 14:28:16 INFO NettyBlockTransferService: Server created on 1b01b7721d5e:32967
+26/12/16 14:28:16 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/16 14:28:16 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1b01b7721d5e, 32967, None)
+26/12/16 14:28:16 INFO BlockManagerMasterEndpoint: Registering block manager 1b01b7721d5e:32967 with 2.2 GiB RAM, BlockManagerId(driver, 1b01b7721d5e, 32967, None)
+26/12/16 14:28:16 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1b01b7721d5e, 32967, None)
+26/12/16 14:28:16 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1b01b7721d5e, 32967, None)
+26/12/16 14:28:16 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797431295675/events_1_local-1797431295675.zstd
+run 20261216T142821Z scope=full application_id=local-1797431295675 experiments=fast-checks,rejects-once
+dataset = drill
+raw_dir = /tmp/kk_drill/drill
+catalog = lake
+namespace = kk_drill
+history = 2024-10-01 .. 2026-10-01 (exclusive)
+max_arrival_lag_days = 7
+bulk_min_qty = 20
+revenue_statuses = delivered,pending
+baseline_weeks = 4
+dark_day_fraction = 0.2
+hot_window_days = 90
+snapshot_retain_last = 10
+snapshot_max_age_days = 7
+orphan_min_age_hours = 72
+  gate: 101,727 staged lines; duplicate keys 0; broken rows 0; above list price 0
+[order_lines] 41.4s rows=101727 snapshot=568962283292388229
+[order_lines_rejects] 4.0s rows=4296 snapshot=6792818211572617708
+done in 52.8s

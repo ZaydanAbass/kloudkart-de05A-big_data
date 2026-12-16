@@ -4,7 +4,8 @@
     spark-submit build_curated.py --dataset history --month 2026-02 # one month
 
 Steps (default: all, in this order): dims, events, order_lines, corrections, checks.
-Every write goes through the run ledger. Re-running a step with the same input
+Every write goes through the run ledger; the order lines are audited on a side branch before
+they are published (gate.py). Re-running a step with the same input
 leaves the tables unchanged: a full rebuild overwrites the whole table in one
 commit, a month run overwrites exactly that month's rows in one commit.
 
@@ -23,6 +24,7 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
 import checks
+import gate
 import normalise as N
 import tuning
 import sources
@@ -159,9 +161,12 @@ def step_order_lines(spark, cfg, ledger, run_id, month):
     with ledger.step("order_lines", cfg.table("order_lines")) as r:
         fc_table = cfg.table("finance_corrections")
         fc = spark.table(fc_table) if spark.catalog.tableExists(fc_table) else None
-        _replace(N.order_lines_out(flagged, cfg, fc), cfg.table("order_lines"), cond, **_write_options())
+        # written to a side branch, audited, and published only if the audit passes (gate.py)
+        audited = gate.write_checked(spark, cfg, N.order_lines_out(flagged, cfg, fc), cond, before,
+                                     **_write_options())
         r["rows"] = spark.table(cfg.table("order_lines")).count()
-        r["message"] = _before_after(spark, cfg.table("order_lines"), cond, before, month)
+        r["message"] = _before_after(spark, cfg.table("order_lines"), cond, before, month) or \
+            f"published after the gate: {audited.rows} lines in scope"
     with ledger.step("order_lines_rejects", cfg.table("rejects")) as r:
         key = F.concat_ws("|", F.col("order_id"), F.col("line_no").cast("string"))
         rej = N.rejects_out(flagged, "order_lines", key, "order_ts", run_id)

@@ -217,6 +217,38 @@ $JOB/maintain_tables.py --dataset history --tables run_ledger,reconciliation
 ``` Evidence snapshots are protected by tags (`finance_corrections_before`,
 `finance_corrections_after`); do not drop those tags.
 
+## 8. The gate refused to publish the order lines
+
+**What it looks like.** `build_curated.py` stops in the order-lines step with `GateFailed: not published, order_lines
+is unchanged: ...` and a list such as `5272 lines are priced above the catalogue list price`. The run ledger shows
+the step as `failed`. `status.py` ends the `order_lines` block with `STAGED RESULT NOT PUBLISHED`.
+
+**What it means.** The new rows were written to a side branch called `audit` and checked there. They broke a
+rule, so `main` (what Adwoa and Lab 5B read) was never touched: the snapshot, the row counts and the revenue are
+what they were before the run. Nothing needs rolling back.
+
+**Steps.**
+
+1. Run `status.py` and confirm the `order_lines` snapshot is the one from the last good run.
+2. Look at what was refused, without publishing it:
+
+   ```sql
+   SELECT ... FROM lake.<namespace>.order_lines.branch_audit WHERE <the rows named in the message>
+   ```
+3. Find the cause. For a price above list: the export is named in `source_export_date` of the offending lines.
+   Take it out of the raw folder copy, ask the data owner, and re-run the same command. A re-run replaces the
+   `audit` branch, so there is nothing to clean up if the next run publishes.
+4. If a person decides the refused rows are right (for example a deliberate price rise that really is above the
+   catalogue), write down who decided and why, then publish by hand:
+   `CALL lake.system.fast_forward('<namespace>.order_lines', 'main', 'audit')`. This is the only bypass. There is no
+   switch that turns the gate off, so a bypass is always a recorded decision.
+5. If the refused result is not wanted and no re-run is coming, drop it: `ALTER TABLE lake.<namespace>.order_lines DROP BRANCH audit`.
+   A branch keeps its files alive: snapshot expiry will not delete them while the branch exists.
+
+**What the gate does not check.** The events table is written directly (its checks still run afterwards). Rows that
+are wrong in a way the rules cannot see (a price that became too small, a status that changed meaning) are not
+caught. Finance's corrections are applied by a later step, after the publish. See `decisions/` and `improvement.md`.
+
 ## Change log
 
 | Date | Change | Why |
@@ -226,3 +258,4 @@ $JOB/maintain_tables.py --dataset history --tables run_ledger,reconciliation
 | 2026-12-16 | Orphan listing uses `maintain_tables.py --list-only` (new option); `--apply` also rewrites manifests | Rehearsal 05A-1: the listing command committed a new snapshot |
 | 2026-12-16 | Section 3 states what the footer check cannot see; new section 4 row for the price check | Rehearsal 05A-2: a re-sent export with prices times 100 passed every check |
 | 2026-12-16 | Section 7: compact `run_ledger` and `reconciliation` every few runs | They collect tiny files (536 and 204). Tested as a cause of the slower month run: it was not (same tasks, no faster) |
+| 2026-12-16 | New section 8: the gate refused to publish the order lines; sections 3 and 4 point to it | Check-before-publish gate built after the 05A-2 rehearsal (`improvement.md`) |

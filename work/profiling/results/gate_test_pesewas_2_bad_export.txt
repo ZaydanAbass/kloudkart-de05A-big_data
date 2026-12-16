@@ -1,0 +1,14 @@
+wrote /tmp/kk_drill/drill/orders/export_date=2026-11-02/part-00000.parquet from /tmp/kk_drill/drill/orders/export_date=2026-09-02: 5283 rows, variant=pesewas
+order_id: string
+line_no: int32
+customer_id: string
+product_id: int32
+quantity: int32
+unit_price_ghs: decimal128(12, 2)
+discount_ghs: decimal128(12, 2)
+promo_code: string
+order_ts: timestamp[us]
+channel: string
+city: string
+status: string
+exported_at: timestamp[us]
