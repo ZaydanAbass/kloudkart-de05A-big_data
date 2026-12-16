@@ -3,7 +3,7 @@
     python work/profiling/summarise_runs.py
 
 Every figure in runtime_report.md and in the ADRs is taken from the table this
-writes (work/profiling/results/timings_summary.md), so no number is typed by hand.
+writes (work/profiling/results/run_summaries.md), so no number is typed by hand.
 Reads results/{baseline,run,single}_*.summary.txt on the host; nothing is run.
 """
 
@@ -220,7 +220,7 @@ def main() -> None:
                    f"{r['exit']} | {r['wall']:.0f} ({mins(r['wall'])}) | {r['sampled']:,.0f} | "
                    f"{counter} | {r['cpu']} |")
     out.append("")
-    (RESULTS / "timings_summary.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
+    (RESULTS / "run_summaries.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
     print("\n".join(out))
 
 

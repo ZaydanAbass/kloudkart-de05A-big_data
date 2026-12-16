@@ -19,7 +19,7 @@ Reduce what is shuffled and scanned: find the rows to leave out once, from a nar
 
 ## What was tried
 
-Full history, 4 CPU / 6 GB, events step only (`--steps events`), seconds, from `work/profiling/results/timings_summary.md`. The switches for x1 to x4 were committed in `tuning.py` before those runs; x5 and x6 were run from the working tree and committed afterwards; x0 and x7 are controls run later, after the other rows raised the question. I did not record the hypotheses in writing before each run, so the "hypothesis" column is my reconstruction of the reasoning, not a pre-registered prediction. Wall time is the whole job, including the narrow pass, which the per-step timers in the run log do not cover.
+Full history, 4 CPU / 6 GB, events step only (`--steps events`), seconds, from `work/profiling/results/run_summaries.md`. The switches for x1 to x4 were committed in `tuning.py` before those runs; x5 and x6 were run from the working tree and committed afterwards; x0 and x7 are controls run later, after the other rows raised the question. I did not record the hypotheses in writing before each run, so the "hypothesis" column is my reconstruction of the reasoning, not a pre-registered prediction. Wall time is the whole job, including the narrow pass, which the per-step timers in the run log do not cover.
 
 | Run | Hypothesis, and what changed | Wall | vs first version | Shuffle written | Held? |
 |---|---|---:|---:|---:|---|

@@ -1,6 +1,6 @@
 # Runtime report: full rebuild and one-month reprocess
 
-All figures are from stored run files in `work/profiling/results/`; the generated summary of every run is `timings_summary.md` there (`work/profiling/summarise_runs.py` builds it from the run summaries, nothing is typed by hand).
+All figures are from stored run files in `work/profiling/results/`; the generated summary of every run is `run_summaries.md` there (`work/profiling/summarise_runs.py` builds it from the run summaries, nothing is typed by hand).
 
 ## Target
 
@@ -21,7 +21,7 @@ From the lab brief, on the lab machine with the container limits unchanged (a fi
   ```
   work/profiling/measure_spark.sh <label> build_curated.py --dataset history
   work/profiling/measure_spark.sh <label> build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks
-  python work/profiling/summarise_runs.py          # rebuilds timings_summary.md
+  python work/profiling/summarise_runs.py          # rebuilds run_summaries.md
   python work/profiling/stage_report.py <application id>   # Spark UI evidence, from the history server
   ```
   Each run leaves `run_<label>_<time>.{summary,stdout,samples}` in `work/profiling/results/`; the summary holds the Spark application id that finds the run in the history server.

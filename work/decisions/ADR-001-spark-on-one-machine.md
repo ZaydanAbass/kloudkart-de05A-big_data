@@ -45,7 +45,7 @@ Build and run the pipeline on Spark in local mode, with Iceberg tables, on the e
 
 ## The numbers
 
-Seconds, with minutes in brackets, from `work/profiling/results/timings_summary.md` (generated from the stored run summaries). Peak memory is docker-stats sampling, a floor.
+Seconds, with minutes in brackets, from `work/profiling/results/run_summaries.md` (generated from the stored run summaries). Peak memory is docker-stats sampling, a floor.
 
 | Engine, machine | Data size | Result | Time | Peak MiB |
 |---|---|---|---|---:|

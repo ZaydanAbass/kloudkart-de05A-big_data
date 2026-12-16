@@ -52,7 +52,7 @@ KNOWN = {"listing", "single-pass", "rejects-once", "dist-none", "fast-checks", "
 # 60 s in x3 against x2 and 82 s in x5 against x7, so it is a further gain that the final
 # timings do not include), dist-none (slower), snappy (2.6% faster overall,
 # events table 38% larger on disk: 2,275 against 1,653 MB), single-pass (superseded by
-# rejects-once). Figures: work/profiling/results/timings_summary.md and stages_*.md.
+# rejects-once). Figures: work/profiling/results/run_summaries.md and stages_*.md.
 # shuffle-50 was added last, after the gate was built, to bring the one-month reprocess under its target
 # (hypotheses written first: work/profiling/experiments_shuffle50_adoption.md; results there).
 DEFAULT_ON = {"rejects-once", "fast-checks", "shuffle-50"}

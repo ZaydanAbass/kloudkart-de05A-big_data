@@ -32,6 +32,8 @@ ADR-002 chose to partition order lines by day only and rejected "day and categor
 | c4 | **L4 (sorted by category) reads no fewer bytes than L1 for Q2** | A day file is small enough to be a single row group, so sorting inside it leaves one min/max range covering all four categories. If this is right, the ADR sentence about statistics pruning category inside a day file is wrong and must be corrected. |
 | c5 | L3 (months) reads more lines than L1 for Q3 (7 days) and is no slower for the 90-day queries, as measured before for L1 against L3 | Repeats ADR-002's earlier result on a fresh copy, as a check that the copies behave like the real tables. |
 
+Note 1 (c3): the chosen category holds 35% of the lines, not 25%, because the categories are not equal in size.
+
 ## What would change my mind
 
 - **Adopt category as a second partition field only if** Q2 on L2 reads under half of L1's bytes **and** L2's Q1 is not slower than L1's by more than the spread between repetitions. Otherwise ADR-002 stays day-only, with the measured numbers replacing the computed ones.
@@ -75,9 +77,11 @@ Q2's category is "Phones and Accessories", the category with the most lines (267
 |---|---|---|---|
 | c1 | 728 / about 2,900 / 24 files | 728 / 2,912 / 24; day-and-category is also 24% larger on disk (120.6 against 97.4 MB) | Held |
 | c2 | Q1 no faster on days_category, probably slower; bytes same or somewhat larger | 1.36 s against 0.68 s (twice as slow; its fastest warm repetition, 1.22 s, is slower than the slowest on days, 1.07 s); 360 files against 90; 17.5 against 14.5 MB; 90 scan tasks against 23 | Held |
-| c3 | Q2 on days_category reads about a quarter of days' bytes; days reads as much for Q2 as for Q1; days_category not clearly faster | Reads 43% of the bytes (6.17 against 14.50 MB), not a quarter, because the chosen category holds 35% of the lines, not 25%. days reads the same 14.50 MB and 759,730 rows for Q2 as for Q1. Runtime 0.46 s against 0.42 s: not faster | Mostly held; **the quarter was wrong** (categories are not equal in size) |
+| c3 | Q2 on days_category reads about a quarter of days' bytes; days reads as much for Q2 as for Q1; days_category not clearly faster | Reads 43% of the bytes (6.17 against 14.50 MB), not a quarter; days reads 14.50 MB and 759,730 rows for Q2 as for Q1; runtime 0.46 s against 0.42 s: not faster | Mostly held; **the quarter was wrong** (note 1) |
 | c4 | days_sorted reads no fewer bytes than days for Q2 | 90 files, 14.50 MB and 759,730 rows, identical to days: every day file's category bounds still include all four categories | Held (at file level) |
 | c5 | months reads more lines for 7 days (256,672 against 56,603) and is no slower for 90 days | Rows as computed; 90-day Q1 0.69 s against 0.68 s | Held |
+
+Note 1 (c3): the chosen category holds 35% of the lines, not 25%, because the categories are not equal in size.
 
 ### Decision against the rule written beforehand
 
@@ -98,9 +102,11 @@ The checklist's tuning section lists "partitioning: by day, month or category", 
 | Id | Prediction | Why |
 |---|---|---|
 | c6 | L5 has only a handful of data files (4 to 8), each tens of MB | Four partitions, each about a quarter of 97 MB; Iceberg splits a file only at its target size, far above this. |
-| c7 | **Q1 (the brief's query) on L5 reads the whole table: about 5,089,479 rows, not 759,730**, and is slower than `days` | Every category has lines on every day of two years, so the 90-day window cannot skip any partition; with files this large there is probably one row group per file, so statistics on `order_ts` cannot skip anything either (not verified: row-group counts are not in the metadata). |
+| c7 | **Q1 (the brief's query) on L5 reads the whole table: about 5,089,479 rows, not 759,730**, and is slower than `days` | Every category has lines on every day, so no partition can be skipped (note 2). |
 | c8 | Q2 (one category) on L5 reads only that category's files: about 1.8 million rows (all of that category's lines over two years), against 267,536 on `days_category` and 759,730 on `days`; slower than `days_category` | The category is pruned but the time window is not. |
 | c9 | Q3 (7 days) on L5 reads the whole table again and is the slowest layout of the series for Q3 | A 7-day window cannot be skipped. |
+
+Note 2 (c7): every category has lines on every day of the two years, so the 90-day window cannot skip any partition. With files this large there is probably one row group per file, so statistics on `order_ts` cannot skip anything either. Not verified: row-group counts are not in the metadata.
 
 **Decision rule, as before:** category on its own replaces day only if the brief's query (Q1) and the 7-day query (Q3) are not slower than `days` by more than the spread between repetitions. I expect it to fail both.
 
@@ -127,6 +133,8 @@ Both copies hold 5,089,479 rows with the source's net total, and all three queri
 | c7 | Q1 reads the whole table (about 5,089,479 rows) **and is slower than days** | Reads the whole table: 5,089,479 rows, 6.7 times as many as days. **Not slower**: 0.53 s against 0.65 s, and the ranges overlap | Rows held; **the timing prediction was wrong** |
 | c8 | Q2 reads that category's lines over two years, about 1.8 million; slower than days_category | 1,936,009 rows (7% above my figure). days_category was not in this series, so the comparison cannot be made; against days, 0.53 s against 0.60 s, no difference | Rows held; timing comparison not tested |
 | c9 | Q3 reads the whole table and is the slowest | 5,089,479 rows against 56,603 (90 times as many); 0.31 s against 0.19 s, ranges do not overlap | Held |
+
+Note 2 (c7): every category has lines on every day of the two years, so the 90-day window cannot skip any partition. With files this large there is probably one row group per file, so statistics on `order_ts` cannot skip anything either. Not verified: row-group counts are not in the metadata.
 
 **Decision against the rule written beforehand** (category on its own replaces day only if Q1 and Q3 are both not slower than days beyond the spread): Q1 passes (not slower), Q3 fails (0.28 s, its fastest repetition, is slower than days' slowest, 0.23 s). **Result: ADR-002 stays day-only.**
 
