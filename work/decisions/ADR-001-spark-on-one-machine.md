@@ -11,7 +11,7 @@ Kloud Kart's analyst runs a Pandas script that is killed on the full history. Na
 - **Today's volume, measured:** 107,923,388 clickstream events and 5,310,290 order lines over two years; 4,791 orders a day in the latest quarter (`profile_history.txt`). The lab brief text quotes about 4,000 a day.
 - **Targets (brief):** a full rebuild in under 20 minutes and one month reprocessed in under 3, on the lab machine.
 - **Machines (fixed by the brief, limits not raised for any figure below):** Spark container 4 CPUs and 6 GB; "laptop" container 2 CPUs and 2 GB, no swap. There is no cloud budget.
-- **Three times today's volume cannot be generated:** the supplied generator refuses `--scale` above 2.0 (`generate_history.py`, line 847). The largest volume measured is 2.0, and 3.0 is extrapolated from the 1.0 and 2.0 runs.
+- **Three times today's volume cannot be generated:** the supplied generator refuses `--scale` above 2.0 (`generate_history.py`, line 847). I predicted the 3.0 figures from the 1.0 and 2.0 runs, wrote the predictions down, and then measured 3.0 on a tripled copy of the history (`work/profiling/make_tripled_copy.py`; `work/profiling/experiments_triple_volume.md`). The copy is not the generator's own output; see that file for what it does and does not show.
 
 ## Decision
 
@@ -79,17 +79,17 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 |---|---|---|
 | Pandas on 2 CPU / 2 GB | between 0.02 and 0.03 | measured |
 | DuckDB on 2 CPU / 2 GB | between 1.0 and 2.0 | measured |
-| Spark full rebuild stays under 20 minutes | about 1.3× | inferred: base 991 s (final pipeline, 16 Dec) plus +670 s per extra 1.0 (slope from the earlier runs at 1.0 and 2.0, so it mixes two layouts and the old shuffle setting; the slope is probably steeper than reality was after 50 partitions, so treat as a rough figure) |
-| Spark one-month reprocess stays under 3 minutes | about 1.3× | inferred: base 162 s (final pipeline, 16 Dec median) plus +58 s per extra 1.0 (same mixed slope) |
-| Spark full rebuild at 3.0 | about 2,330 s (39 minutes) | inferred, same basis |
-| Spark one-month reprocess at 3.0 | about 280 s (4.7 minutes) | inferred, same basis (162 s plus 2 × 58 s) |
-| Spark memory on the 6 GB machine | unknown; at 2.0 it reached 6,017 of 6,144 MiB | not tested beyond 2.0 |
+| Spark full rebuild stays under 20 minutes | about 1.2× to 1.3× | inferred: base 991 s (final pipeline, 16 Dec) plus +670 s per extra 1.0 (slope from the earlier runs at 1.0 and 2.0, which mixes two layouts and the old shuffle setting) gives 1.3×; plus +965 s per extra 1.0 (slope to the measured 3.0 point) gives 1.2×. Rough figures: the cost per extra volume rises as memory runs out |
+| Spark one-month reprocess stays under 3 minutes | about 1.3× | inferred: base 162 s (final pipeline, 16 Dec median) plus +58 s per extra 1.0 (slope from the 1.0 and 2.0 runs; the measured 3.0 point gives +55 s, so both agree at 1.3×) |
+| Spark full rebuild at 3.0 | **2,920 s (48.7 minutes)**, exit 0, all checks passed | measured on a tripled copy, one cold run (predicted 2,330 s: missed by 25%) |
+| Spark one-month reprocess at 3.0 | **272 s median (269, 278, 272; 4.5 minutes)**, all checks passed | measured on a tripled copy, same steps as the 1.0 series (predicted 280 s: held) |
+| Spark memory on the 6 GB machine | completes at 3.0 with almost no headroom: peak 6,065 of 6,144 MiB (sampled); 14,106 MB spilled to disk against 229 MB at 1.0 | measured on a tripled copy; beyond 3.0 not tested |
 
 ## Consequences
 
 - **What this buys:** one set of curated, reconciled, queryable tables that Lab 5B reads; time travel for Finance's corrections; no new hardware; a month can be reprocessed in about 2.7 minutes today (median of three runs, final pipeline, 16 Dec; 2.6 minutes on 15 Dec before the gate). The same machine copes with twice the volume (measured before the mid-lab layout change).
 - **What this costs:** the honest comparison is not flattering. DuckDB produced the same report on the same machine in 4.2 minutes at today's volume against a 16.5-minute Spark rebuild (final pipeline, 16 Dec), though it did less. Spark is more to learn and to operate than a script, and is slower on small data. The full rebuild breaks the 20-minute target at about 1.3× today's volume, and the month breaks 3 minutes at about 1.3×. The margins today are 17% (full rebuild) and 10% (month median), and one slow session of the day (after a Docker restart) ran the month at 226 to 410 s, so they are not guarantees.
-- **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes just under 40 minutes (about 2,330 s, inferred), which only matters for recovery; a one-month reprocess takes about 4.7 minutes (about 280 s, inferred). The risk with the least evidence is memory at 3×, where the machine may need more RAM: one bigger machine, not a cluster.
+- **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes about 49 minutes (2,920 s) and a one-month reprocess about 4.5 minutes (272 s median), both measured on a tripled copy: correct, but over both targets. The full rebuild only matters for recovery. Memory is nearly full at 3× (6,065 of 6,144 MiB, 14.1 GB spilled), so **[Inference]** a further increase would need more RAM: one bigger machine, not a cluster.
 - **What would make me revisit this:** a month reprocess that must finish in under 3 minutes at more than about 1.3× today's volume; any run killed for memory on the 6 GB machine; Lab 5B showing that freshness needs more than one machine; a decision to give up Iceberg tables, which removes the reason to keep Spark.
 
 ## What this survives
@@ -97,3 +97,6 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 - Twice today's volume on the same machine, with all reconciliation checks passing (measured before the mid-lab layout change; not repeated on the final layout).
 - Re-running a month: identical row counts on every run at 1.0 and 2.0 (measured).
 - It does not survive, without more work, a full rebuild inside 20 minutes beyond about 1.3× today's volume, or any use of the 2 GB laptop.
+- **At 3× today's volume** (measured on a tripled copy): it completes with every check passing, in 48.7 minutes for a rebuild and 4.5 for a month. It misses both targets; memory is the limit (6,065 of 6,144 MiB on the rebuild, 14.1 GB spilled; one month run reached 6,140).
+- **Next obvious requirement:** the live feed of Lab 5B. It reads these tables and adds its own always-running job; this batch decision does not test that workload.
+- **Action if a flip point is reached** (owner: Zaydan, or whoever then runs the pipeline; effort **[Assumption]** about 2 days to move to one larger machine and re-measure both targets). Fallback order: first re-time on the client's own machine, then move to the larger machine, a cluster last.

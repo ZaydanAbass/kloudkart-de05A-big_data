@@ -121,3 +121,7 @@ deliverables:
 
 The supplied files above (`docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`,
 `analyst_promo_report.py`, `.env.example`) are unchanged, and so are the container limits.
+
+Tested on: 16 December 2026, from a clean clone of commit `fa10ada`, with only `.env` filled in:
+`work/run_all.sh dev` ran to exit 0 with all checks passed, and the curated tables match the real
+environment (record in `work/profiling/results/clean_clone_test_20261216.md`).

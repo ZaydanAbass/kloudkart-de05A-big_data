@@ -8,7 +8,7 @@ From the lab brief, on the lab machine with the container limits unchanged (a fi
 
 - **Full rebuild of the curated history in under 20 minutes (1,200 s).**
 - **One month reprocessed in under 3 minutes (180 s).**
-- Both at today's volume (scale 1.0: 107.9 M events and 5.3 M order lines over two years). The brief also asks whether the job needs distributed processing at three times that volume; the supplied generator refuses `--scale` above 2.0, so 2.0 is the largest volume measured and 3.0 is extrapolated.
+- Both at today's volume (scale 1.0: 107.9 M events and 5.3 M order lines over two years). The brief also asks whether the job needs distributed processing at three times that volume; the supplied generator refuses `--scale` above 2.0, so I predicted 3.0 from the 1.0 and 2.0 runs, wrote the predictions down, and then measured it on a tripled copy of the history (`profiling/experiments_triple_volume.md`).
 
 ## Method
 
@@ -58,8 +58,9 @@ Memory is the tight resource. Peak sampled memory of the full rebuild was 6,143 
 | 0.5 | 637 s (10.6 min) | not run | 5,829 | |
 | 1.0 | 1,004 s warm median (16.7 min) | 144 s median | 6,143 | order lines by month |
 | 2.0 | 1,674 s (27.9 min) | 191, 202, 204 s (median 202, 3.4 min) | 6,017 | order lines by month |
+| 3.0, tripled copy | **2,920 s (48.7 min)**, one cold run | **269, 278, 272 s (median 272, 4.5 min)**; 321, 312, 316 s when every step is run | 6,065 (month runs 5,806 to 6,140) | final pipeline (gate, 50 shuffle partitions); copy made by `make_tripled_copy.py`; 14,106 MB spilled (229 MB at 1.0) |
 
-The 0.5 and 2.0 runs were made before the mid-lab changes. A straight line between the 1.0 and 2.0 points gives **[Inference]** about +670 s per extra 1.0× for the full rebuild (this line is from the older base; with the final pipeline's base, `decisions/ADR-001-spark-on-one-machine.md` puts both flip points at about 1.3× and gives 39 minutes and 4.7 minutes at 3.0×). Two points fix a line and say nothing about a curve. At 2.0× the full rebuild misses 20 minutes and the month misses 3 minutes by 22 s; the brief's targets are for today's volume.
+The 0.5 and 2.0 runs were made before the mid-lab changes. A straight line between the 1.0 and 2.0 points gave **[Inference]** about +670 s per extra 1.0× for the full rebuild, and so predicted 2,330 s (39 minutes) and 280 s (4.7 minutes) at 3.0× from the final pipeline's base. The measurement on the tripled copy gave 2,920 s (48.7 minutes, 25% above the prediction) and 272 s median (4.5 minutes, inside the predicted band): the cost per extra volume rises as memory runs out (peak 6,065 of 6,144 MiB; 14,106 MB spilled), which a line through two points cannot show. With the measured 3.0 point the flip points for both targets are about 1.2× to 1.3×. The copy is synthetic and the rebuild is one run; see `profiling/experiments_triple_volume.md` for the predictions, what held and what did not. At 2.0× the full rebuild misses 20 minutes and the month misses 3 minutes by 22 s; the brief's targets are for today's volume.
 
 ### Single-machine alternatives (the report only; they write no curated tables)
 
@@ -152,8 +153,8 @@ Later on 16 Dec I repeated the month three times after each of three changes, al
 | **v9 (headline)** | **162, 164, 158** | the gate and 50 shuffle partitions |
 
 - **The price check costs no visible time:** v4 (without) and v5 (with) are within noise of each other.
-- **The tiny-file hypothesis was tested and did not hold.** I had expected the small bookkeeping tables to slow the month. After compaction the runs were not faster and the task count stayed at 2,382 (v6).
-- **Restarting did not restore the pace; it made it worse for that series.** The cause of the slower pace after 15 Dec is not found. The history-server stage comparison shows 15 Dec runs with 1,823 tasks and later runs with 2,373 to 2,382, the extra tasks in four small stages; the pace per megabyte read was also 25 to 30% slower. I did not isolate the cause. Host checks after v7 (CPU at its full 2.7 GHz, 6% load, AC power, Balanced plan, 11 GB free) found nothing; the temperature sensors could not be read, so heat throttling is not ruled out.
+- **The tiny-file hypothesis was tested and did not hold.** I had expected the small bookkeeping tables to slow the month. After compaction the runs were not faster and the task count stayed at 2,382 (v6; `results/task_totals_20261216.txt`).
+- **Restarting did not restore the pace; it made it worse for that series.** The cause of the slower pace after 15 Dec is not found. The history-server totals (`results/task_totals_20261216.txt`) show the 15 Dec month runs with 1,822 to 1,825 tasks and the first 16 Dec runs with 2,373 to 2,382 (92 completed stages in both, so the extra tasks sit inside stages that already existed; I did not isolate which); the pace per megabyte read was also 25 to 30% slower. I did not isolate the cause. Host checks after v7 (CPU at its full 2.7 GHz, 6% load, AC power, Balanced plan, 11 GB free) found nothing; the temperature sensors could not be read, so heat throttling is not ruled out.
 - **What this means for the claim:** the headline (v9) is a real, complete, reproducible measurement of the final code, taken on the machine at its ordinary pace of that afternoon. The v7 series shows the machine can run 40% to 130% slower after a restart and a cold start, and that would break the 3-minute target even with the margin that 50 partitions gave. The 3-minute target is therefore "met on a measured series, not guaranteed".
 
 ### Layout change: order lines by month to by day
@@ -183,7 +184,7 @@ Of the +51 s of job time between the two full rebuilds, about +19 s sits in the 
 1. **The final full rebuild is one run per series** (1,043, 1,115 and 1,043 s without the gate; 1,135 s with it and 200 partitions; 991 s with it and 50; the 991 s of the older monthly-layout rows is a different run with the same number). Cold and warm repeats exist for the layout before the mid-lab change (four runs) but not after it; the 17% margin of the headline (991 s) rests on a single measurement, as do the earlier 1,043 s (15 Dec) and 1,115 s and 1,043 s (16 Dec). The lab asks for a cold run plus the median of warm runs; the rebuild has the cold run only.
 2. **"Cold" means first, not cache-empty.** The file cache was not dropped.
 3. **Memory is at the limit.** 6,143 of 6,144 MiB peak (sampled) before the layout change, 5,938 after. Any further data or memory use could kill the run; at 2.0 the sampled peak was 6,017.
-4. **The scale 0.5 and 2.0 runs predate the mid-lab changes**, and the 3.0 figures are a straight line from two points.
+4. **The scale 0.5 and 2.0 runs predate the mid-lab changes.** The 3.0 figures are from a tripled copy of the history made by `make_tripled_copy.py` (ids rewritten; customers, products and sessions not multiplied), one cold full rebuild and three month runs; the copy is not the lab generator's output.
 5. **The wall time and the step timers differ.** The narrow pass that finds the rows to leave out runs before the events step timer starts, so per-step figures in the run log understate the events work. Wall time is the figure to compare with the target.
 6. **Listing was left out of the adopted set**, although it appears to help beside the narrow pass. The final timings do not include it.
 7. **The 27 to 29% gain from tuning mixes several changes**; individual contributions beyond the table are not separated.

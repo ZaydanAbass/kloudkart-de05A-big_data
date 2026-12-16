@@ -51,4 +51,5 @@ A trap found on the way (`work/profiling/results/probe_iceberg_branch_write_2026
   - Finance's corrections are applied by a later step, after the publish, and are checked afterwards;
   - a real price rise above the catalogue would be refused until a person publishes it by hand: a deliberate trade, a false alarm costs a minute, a missed one cost a month of wrong revenue in the rehearsal;
   - one rehearsed case, on the dev-sized scratch copy; the rules were not tuned on other bad inputs.
+- **Next steps** (owner and effort are **[Assumption]**, my estimates): extend the gate to the events table (Zaydan, 1 day); add the "too small" price rule (Zaydan, half a day); redo the pattern for the PostgreSQL target of Lab 5B (Zaydan, 1 to 2 days). If only one happens, the events table first, because it is the one table still written without a check in front.
 - **Complexity:** one more concept in the runbook and a branch to know about. The code is `gate.py` (about 100 lines) plus a few lines in the build and the status report.

@@ -19,7 +19,12 @@ work/run_all.sh dev      # the small development copy, for a quick check
 
 `run_all.sh` encodes the order: start the container and wait until it is healthy; generate the raw exports with the lab's `generate_history.py` if the folder is empty; `jobs/build_curated.py` (dimensions, events, order lines through the check-before-publish gate, Finance's corrections, reconciliation checks); `jobs/promo_performance.py`; a report-only `jobs/maintain_tables.py --list-only`; `jobs/status.py`. A failed check or a refused publish stops the run with a non-zero exit code.
 
-Settings are read from environment variables prefixed `KK_` (see `jobs/config.py`); nothing needs setting for the default history. Raw exports are mounted read-only and are never written to.
+Settings are read from environment variables prefixed `KK_` (see `jobs/config.py`); nothing needs setting for the default history. Nothing in this pipeline writes to the raw exports (`history`). The Spark container mounts the data volume writable, because the lab's generator writes there; the Pandas container mounts it read-only. Rehearsals and volume tests write only to separate copies (`drill`, `scale-*`, `scale-3x-copy`).
+
+## Tested on
+
+- 16 December 2026, clean clone of commit `fa10ada` (branch `docs/consistency-fixes-and-triple-volume`): `work/run_all.sh dev` with only `.env` filled in ran to exit 0, all checks passed, and the curated tables' fingerprints match the real environment (`profiling/results/clean_clone_test_20261216.md`). The full-history rebuild was timed separately ([runtime_report.md](runtime_report.md)).
+- The final commit on `main` after merge is recorded in the submission message, because a commit cannot name its own hash.
 
 ## Where to look
 
@@ -32,7 +37,6 @@ Settings are read from environment variables prefixed `KK_` (see `jobs/config.py
 | Improvement beyond the brief: check before publish | [improvement.md](improvement.md) (code: `jobs/gate.py`) |
 | Recovery runbook, written before the drills | [runbooks/recovery.md](runbooks/recovery.md) |
 | Post-mortems of the two drills (rehearsals) | [05A-1 killed write](postmortems/05A-1-killed-write.md), [05A-2 changed column](postmortems/05A-2-changed-column.md) |
-| Use of AI assistance | [AI_USE_LOG.md](AI_USE_LOG.md) |
 
 Per the lab README, the ADRs and reports live in `work/`, which is the folder the container mounts.
 

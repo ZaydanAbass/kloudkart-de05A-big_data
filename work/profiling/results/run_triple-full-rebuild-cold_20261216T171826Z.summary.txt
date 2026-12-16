@@ -1,0 +1,9 @@
+label=triple-full-rebuild-cold
+job=build_curated.py --dataset scale-3x-copy
+exit_code=0
+wall_seconds=2920
+peak_memory_mib_sampled=6065   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=369 max=461   (400 = all 4 CPUs busy)
+spark_application=local-1797441515119
+samples=1121
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

@@ -33,6 +33,16 @@ Series: v4 before the price check; v5 with the price check; v6 after compacting 
 | v8 month, gate | 186, 181, 177 | 186 | 181 | 186 | 180 | no | no | 4,308 |
 | **v9 month, gate + 50 partitions** | 162, 164, 158 | 162 | 162 | 164 | 180 | yes | yes | 4,403 |
 
+## Three times today's volume, tripled copy of the history, 16 Dec (see `experiments_triple_volume.md`)
+
+Same pipeline as v9 (gate, 50 shuffle partitions). The month with `--steps events,order_lines,checks` is the like-for-like series; the first month series ran every step.
+
+| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |
+|---|---|---:|---:|---:|---:|---|---|---:|
+| 3.0x full rebuild | 2920 | 2920 | 2920 | 2920 | 1200 | no | no | 6,065 |
+| 3.0x month, same steps as 1.0x | 269, 278, 272 | 269 | 272 | 278 | 180 | no | no | 6,140 |
+| 3.0x month, every step (first series) | 321, 312, 316 | 321 | 316 | 321 | 180 | no | no | 6,023 |
+
 ## AQE and shuffle-partition experiments, one-month reprocess (Feb 2026), 16 Dec, on AC power
 
 Two interleaved blocks (control, AQE off, 50, 800, AQE off + 50, control), run back to back with the history server stopped. Hypotheses: `work/profiling/experiments_aqe_shuffle.md` (committed before the runs). The earlier series (`aqe-*`, `shuf*`) was interrupted by the PC sleeping and is not used here; see `results/NOTE_aqe_shuffle_series_interrupted.txt`.
