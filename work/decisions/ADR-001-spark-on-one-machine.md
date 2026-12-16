@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
+- **Who did the work, and how long:** Zaydan decided and owns this; Claude (an AI assistant) ran measurements and drafted text under Zaydan's direction, and Zaydan adopted it (see Status). Elapsed: 14 to 16 December 2026 for the whole lab (first and last commits); working hours were not logged.
 
 ## Context
 
@@ -97,3 +98,6 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 - Twice today's volume on the same machine, with all reconciliation checks passing (measured before the mid-lab layout change; not repeated on the final layout).
 - Re-running a month: identical row counts on every run at 1.0 and 2.0 (measured).
 - It does not survive, without more work, a full rebuild inside 20 minutes beyond about 1.3× today's volume, or any use of the 2 GB laptop.
+- **At 3× today's volume:** about 39 minutes for a rebuild and 4.7 for a month (inferred, see the flip points); memory at 3× is the least-known part.
+- **Next obvious requirement:** the live feed of Lab 5B. It reads these tables and adds its own always-running job; this batch decision does not test that workload.
+- **Action if a flip point is reached** (owner: Zaydan, or whoever then runs the pipeline; effort **[Assumption]** about 2 days to move to one larger machine and re-measure both targets). Fallback order: first re-time on the client's own machine, then move to the larger machine, a cluster last.

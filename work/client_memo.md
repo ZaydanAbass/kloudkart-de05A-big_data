@@ -25,9 +25,11 @@
 
 ## What I recommend
 
-Do not buy or rent a cluster. Keep the history on the one machine we used, and have Adwoa read the new tidy tables instead of running her own program. Adwoa's program fails at about 2 to 3% of the history, and a bigger laptop would need an estimated 60 to 70 GB of memory to run it. A lighter program ran out of memory before double today's size.
+Do not buy or rent a cluster. Keep the history on the one machine we used, and have Adwoa read the new tidy tables instead of running her own program. Adwoa's program fails at about 2 to 3% of the history, and a bigger laptop would need an estimated 60 to 70 GB of memory to run it.
 
-**How sure we are.** High for today's size, measured on your real volume. Moderate for double: it ran correctly but took about 28 minutes for the whole history and 3.4 for a month, over your targets (measured before our last speed-ups). Low for triple, which we could not generate: just under 40 and about 5 minutes are estimates.
+**Next steps.** Adwoa moves her report to the new tables (1 day); Finance settles the questions below (1 day); I time a month on your machine (half a day). If only one happens, the first.
+
+**How sure we are.** High for today's size, measured on your real volume. Moderate for double: correct, but it took about 28 minutes for the whole history and 3.4 for a month, over your targets (measured before our last speed-ups). Low for triple, which we could not generate: just under 40 and about 5 minutes are estimates.
 
 **What would change my advice.** Growth past roughly one and a third times today's orders (about 6,300 a day instead of 4,800) while a month must still be redone in under 3 minutes. The next step then is one bigger machine, still not a cluster.
 
@@ -37,4 +39,4 @@ Do not buy or rent a cluster. Keep the history on the one machine we used, and h
 - Whether the wholesale customer belongs in promotion results: Finance and you.
 - Why the app's clock ran late and that sale's discount was missing: the app team.
 - Five refunds on Finance's list match no order here: Finance.
-- Whether a month stays under 3 minutes on a slow day: it took 4 to 7 minutes once, after a restart. Timing it on your machine would settle it.
+- Whether a month stays under 3 minutes on a slow day: it took 4 to 7 minutes once, after a restart. 

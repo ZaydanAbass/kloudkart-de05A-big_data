@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
+- **Who did the work, and how long:** Zaydan decided and owns this; Claude (an AI assistant) ran measurements and drafted text under Zaydan's direction, and Zaydan adopted it (see Status). Elapsed: 14 to 16 December 2026 for the whole lab (first and last commits); working hours were not logged.
 
 ## Context
 
@@ -48,3 +49,5 @@ For each order, measure how many whole hours its recorded time is later than its
 - Re-running: the month re-runs give the same rows each time, and the reconciliation reports the same count of corrected lines.
 - A different history: the rule reads the gap, not the dates, so a second hour-offset period would be corrected too, as long as the offset is a whole number of hours.
 - It does not survive an offset that is a fraction of an hour, or purchase events missing for the affected orders.
+- **At 3× today's volume:** the step joins each app order line to its order's first purchase time; it grows with order volume like the rest of the rebuild (inside the ADR-001 estimate, not separately measured).
+- **Next obvious requirement:** a second change of app version or gateway. A whole-hour gap is corrected without a code change; anything else stops the run for a person (owner: the app team to explain it, Zaydan to adjust the rule, **[Assumption]** 1 day).

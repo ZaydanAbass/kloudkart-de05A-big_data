@@ -177,17 +177,17 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 
 ## Could not verify
 
-| Open point | Assumed here | Who can settle it |
-|---|---|---|
-| Whether pending orders ever become delivered, cancelled or returned | They resolve like older lines (about 9.5% do not stay revenue); pending is counted and shown separately | Finance |
-| Whether cancelled and returned lines count as revenue | They do not | Finance |
-| Whether the reseller belongs in promotion performance | Kept and flagged, not removed | Finance and Nana |
-| Why app order times are one hour late for fourteen months, and why it stopped after 30 April 2026 | A gateway or app clock setting; whole hours removed | Whoever runs the app and payment gateway |
-| Why FS2603A recorded no discount on the app | Faults in the promotion engine on the app only; Finance's list is correct | Finance and the app team |
-| Whether the five unmatched complaint refunds belong to lines outside this history | They do; they are not applied | Finance |
-| Whether the 7-day arrival limit holds for future files | It is the longest seen in this history | Whoever runs the exporters |
-| How much of the order-time error cancels in the lift figures | Part of it; not measured | Open |
-| Behaviour at three times today's volume | Extrapolated in a straight line from the measured runs at 1.0 and 2.0 (the generator stops at 2.0); see the runtime report | Open |
+| Open point | Assumed here | Who can settle it | Why Nana cannot settle it, and what it costs |
+|---|---|---|---|
+| Whether pending orders ever become delivered, cancelled or returned | They resolve like older lines (about 9.5% do not stay revenue); pending is counted and shown separately | Finance | The exports never show a pending order's final state; it sits in Finance's ledger. One question; until answered, 10 to 17% of recent monthly revenue carries the caveat |
+| Whether cancelled and returned lines count as revenue | They do not | Finance | An accounting rule, not a data fact. One question; the figures change by the value of those lines if the rule differs (not measured) |
+| Whether the reseller belongs in promotion performance | Kept and flagged, not removed | Finance and Nana | A business decision. Until made, five promotions mostly show one buyer (F-04) |
+| Why app order times are one hour late for fourteen months, and why it stopped after 30 April 2026 | A gateway or app clock setting; whole hours removed | Whoever runs the app and payment gateway | Only the app team can read its settings; the data shows the effect, not the cause. Until known, a recurrence is caught only if the gap is not a whole hour |
+| Why FS2603A recorded no discount on the app | Faults in the promotion engine on the app only; Finance's list is correct | Finance and the app team | The cause is inside the promotion engine. Without it, another promotion could repeat the fault; the profiling query "promotion code present, discount zero" finds it after the fact |
+| Whether the five unmatched complaint refunds belong to lines outside this history | They do; they are not applied | Finance | Only Finance can say which orders the refunds were meant for. Five lines; no figure changes |
+| Whether the 7-day arrival limit holds for future files | It is the longest seen in this history | Whoever runs the exporters | A promise about the future. A later file would be placed by its own time but could change a figure already published |
+| How much of the order-time error cancels in the lift figures | Part of it; not measured | Zaydan | Needs the lift run twice, with and without the hour correction: about half a day **[Assumption]**; not done, so no figure is claimed |
+| Behaviour at three times today's volume | Extrapolated in a straight line from the measured runs at 1.0 and 2.0 (the generator stops at 2.0); see the runtime report | Zaydan, on a machine that can hold three times the data | The lab's generator stops at 2.0, so the client cannot supply 3× data either; about 1 day and a large disk **[Assumption]** |
 
 ## How to reproduce these figures
 

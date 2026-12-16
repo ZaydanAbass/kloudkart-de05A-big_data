@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Zaydan
+- **Who did the work, and how long:** Zaydan decided and owns this; Claude (an AI assistant) ran measurements and drafted text under Zaydan's direction, and Zaydan adopted it (see Status). Elapsed: 14 to 16 December 2026 for the whole lab (first and last commits); working hours were not logged.
 
 ## Context
 
@@ -54,6 +55,8 @@ The raw exports repeat themselves in three ways, and Finance has sent a list of 
 
 ## What this survives
 
+- **Not survived without work: a new order status.** A status the code has not seen (for example a refund state) would load as written and, because revenue counts only the statuses listed in the configuration, be left out of revenue with no check raising it. Backlog: a check that fails on an unknown status (owner Zaydan, **[Assumption]** half a day).
+- **At 3× today's volume:** keeping the latest export per order line is a keyed merge and grows with volume like the rest of the rebuild (inside the 3× estimate in ADR-001, not separately measured).
 - Running again: a month rebuilt twice gives the same row counts (4,419,701 events and 209,168 order lines for February 2026, each run, at scale 1.0; 8,859,452 and 419,534 at scale 2.0).
 - Once Finance's list has been applied, a rebuild or a month re-run applies the corrections in the same write as the order lines, so there is no moment when a rebuilt month lacks them. The correction step then has nothing left to offer: `[apply_corrections] ... rows=0` in `run_v1-full-rebuild-clean-run1` (a full rebuild made after the first application), and "lines whose discount differs from Finance's correction: 0" in the checks of every run since.
 - Reading both versions: the two tags `finance_corrections_before` and `finance_corrections_after` can be queried by time travel. On FS2603A they show discount GHS 330,590.75 before and 678,173.26 after, and net revenue GHS 2,574,131 before and 2,267,005 after (`impact_history.txt`, section E). The maintenance job never expires a tagged snapshot (its report counts snapshots "not tagged"); I have not yet stored a run in which an aggressive clean-up was tried against the tags, so that protection is by design, not demonstrated.
