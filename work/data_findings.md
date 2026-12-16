@@ -187,7 +187,9 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 | Whether the five unmatched complaint refunds belong to lines outside this history | They do; they are not applied | Finance | Only Finance can say which orders the refunds were meant for. Five lines; no figure changes |
 | Whether the 7-day arrival limit holds for future files | It is the longest seen in this history | Whoever runs the exporters | A promise about the future. A later file would be placed by its own time but could change a figure already published |
 | How much of the order-time error cancels in the lift figures | Part of it; not measured | Zaydan | Needs the lift run twice, with and without the hour correction: about half a day **[Assumption]**; not done, so no figure is claimed |
-| Behaviour at three times today's volume | Measured on a tripled copy of the history (the generator stops at 2.0): rebuild 48.7 minutes, month 4.5 minutes, both correct, both over the targets; see the runtime report. Not measured on real 3× data | Whoever holds real data at that size (the client, when it exists) | The lab's generator stops at 2.0 and the copy repeats existing customers, so real growth could differ; cheap to repeat when real data exists |
+| Behaviour at three times today's volume | Measured on a tripled copy of the history: rebuild 48.7 minutes, month 4.5 minutes, both over the targets (note 1) | Whoever holds real data at that size | Real growth could differ from a copy (note 1) |
+
+Note 1: the lab's generator stops at 2.0, so the copy was made by repeating the history with new order and event ids (`runtime_report.md`). It repeats existing customers, so it is not real 3× data. Repeating the run is cheap once real data of that size exists, and the client holds it, when it does.
 
 ## How to reproduce these figures
 

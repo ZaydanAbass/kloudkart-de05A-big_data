@@ -49,9 +49,11 @@ Month median 272 s (4.5 minutes; worst 278 s). These three runs use the same ste
 |---|---|---|
 | t1 | Full rebuild about 2,330 s; held if 1,980 to 2,680 s | **Missed**: 2,920 s, 25% above the line and 240 s above the band. Exit 0, so it completes |
 | t2 | Month median about 280 s; held if 238 to 322 s | **Held**: 272 s (269, 278, 272), 8 s under the line, inside the band. Memory was nearly at the limit on one run (6,140 of 6,144 MiB) |
-| t3 | Row counts exactly three times | **Held** for the build: the copy's Parquet footers hold 323,770,164 events and 15,930,870 order lines; the curated tables hold 322,479,930 events and 15,268,437 order lines. The month run's gate saw 627,504 order lines (3 × 209,168). The month's event count (13,259,103) is not printed by the run; the event table total stayed at 322,479,930 after each month run and the reconciliation passed |
+| t3 | Row counts exactly three times | **Held** for the build (note 1) |
 | t4 | Gate and checks pass | **Held** on all four runs |
 | t5 | Peak at least 6,000 MiB and more spill than at 1.0× | **Held** for the full rebuild: 6,065 MiB; spill 14,106 MB against 229 MB for the same pipeline at 1.0× (series v9). The month's peaks were 5,806, 6,140 and 5,888 MiB |
+
+Note 1 (t3): the copy's Parquet footers hold 323,770,164 events and 15,930,870 order lines; the curated tables hold 322,479,930 events and 15,268,437 order lines. The month run's gate saw 627,504 order lines (3 × 209,168). The month's event count (13,259,103) is not printed by the run; the event table total stayed at 322,479,930 after each month run and the reconciliation passed.
 
 **My own expectation** (the line would under-estimate the full rebuild) **held in direction and in size**. The month, which does not carry the whole history through the memory-heavy stages, came close to the line (272 s against 280 s).
 
