@@ -19,7 +19,7 @@ work/run_all.sh dev      # the small development copy, for a quick check
 
 `run_all.sh` encodes the order: start the container and wait until it is healthy; generate the raw exports with the lab's `generate_history.py` if the folder is empty; `jobs/build_curated.py` (dimensions, events, order lines through the check-before-publish gate, Finance's corrections, reconciliation checks); `jobs/promo_performance.py`; a report-only `jobs/maintain_tables.py --list-only`; `jobs/status.py`. A failed check or a refused publish stops the run with a non-zero exit code.
 
-Settings are read from environment variables prefixed `KK_` (see `jobs/config.py`); nothing needs setting for the default history. Raw exports are mounted read-only and are never written to.
+Settings are read from environment variables prefixed `KK_` (see `jobs/config.py`); nothing needs setting for the default history. Nothing in this pipeline writes to the raw exports (`history`). The Spark container mounts the data volume writable, because the lab's generator writes there; the Pandas container mounts it read-only. Rehearsals and volume tests write only to separate copies (`drill`, `scale-*`, `scale-3x-copy`).
 
 ## Where to look
 
