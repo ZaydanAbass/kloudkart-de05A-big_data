@@ -189,7 +189,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 | How much of the order-time error cancels in the lift figures | Part of it; not measured | Zaydan | Needs the lift run twice, with and without the hour correction: about half a day **[Assumption]**; not done, so no figure is claimed |
 | Behaviour at three times today's volume | Measured on a tripled copy of the history: rebuild 48.7 minutes, month 4.5 minutes, both over the targets (note 1) | Whoever holds real data at that size | Real growth could differ from a copy (note 1) |
 
-Note 1: the lab's generator stops at 2.0, so the copy was made by repeating the history with new order and event ids (`runtime_report.md`). It repeats existing customers, so it is not real 3× data. Repeating the run is cheap once real data of that size exists, and the client holds it, when it does.
+Note 1: the lab's generator stops at 2.0, so the copy was made by repeating the history with new order and event ids (`runtime_report.md`). It repeats existing customers, so it is not real 3× data. Repeating the run is cheap once real data of that size exists; the client would hold it.
 
 ## How to reproduce these figures
 
