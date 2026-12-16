@@ -111,6 +111,13 @@ work/run_all.sh          # full history; generates the raw exports first if the 
 work/run_all.sh dev      # the small development copy
 ```
 
+Prerequisites and setup are the ones in sections 1 and 2 above: Docker running and a filled-in `.env`.
 The steps, the deliverables and how to reproduce a timing are in [work/README.md](work/README.md). The
-supplied files above (`docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`,
+deliverables:
+
+- [data findings](work/data_findings.md), [decisions](work/decisions/) (five ADRs), [runtime report](work/runtime_report.md)
+- [memo to the client](work/client_memo.md), [improvement beyond the brief](work/improvement.md)
+- [recovery runbook](work/runbooks/recovery.md), [post-mortems](work/postmortems/)
+
+The supplied files above (`docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`,
 `analyst_promo_report.py`, `.env.example`) are unchanged, and so are the container limits.
