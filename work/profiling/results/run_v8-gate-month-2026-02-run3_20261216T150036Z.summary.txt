@@ -1,0 +1,9 @@
+label=v8-gate-month-2026-02-run3
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks
+exit_code=0
+wall_seconds=177
+peak_memory_mib_sampled=4259   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=319 max=443   (400 = all 4 CPUs busy)
+spark_application=local-1797433244561
+samples=68
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

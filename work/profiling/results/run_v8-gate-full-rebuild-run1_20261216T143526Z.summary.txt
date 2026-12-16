@@ -1,0 +1,9 @@
+label=v8-gate-full-rebuild-run1
+job=build_curated.py --dataset history
+exit_code=0
+wall_seconds=1135
+peak_memory_mib_sampled=5969   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=369 max=414   (400 = all 4 CPUs busy)
+spark_application=local-1797431734565
+samples=431
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)
