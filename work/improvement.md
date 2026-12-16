@@ -10,7 +10,7 @@ Drill 05A-2, run as a rehearsal on a scratch copy, showed the cost. A re-sent or
 
 ## What I built
 
-The order lines are written to a side branch of the Iceberg table, audited there, and only then made visible to readers. The branch is named `audit`; readers and Lab 5B use `main`.
+The order lines are written to a side branch of the Iceberg table, audited there, and only then made visible to readers. The branch is named `audit`; readers use `main`.
 
 1. `ALTER TABLE ... CREATE OR REPLACE BRANCH audit` starts the branch at the current `main`.
 2. The month (or the whole table, for a full rebuild) is written to `<table>.branch_audit`.
@@ -35,11 +35,11 @@ Where it is: `work/jobs/gate.py`, called from `step_order_lines` in `build_curat
 
 A trap found on the way (`work/profiling/results/probe_iceberg_branch_write_20261216.txt`): the obvious way to write to a branch, `writeTo(table).option("branch", "audit")`, wrote to `main` with no error. The code uses `writeTo("<table>.branch_audit")`, which the probe showed leaves `main` untouched.
 
-## What it is worth to Nana, Adwoa and the 5B pipeline
+## What it is worth to Nana and Adwoa
 
 - **Nana:** a wrong figure from a bad export does not reach her numbers. The case that would have put GHS 697 million where GHS 6.8 million belongs is refused before anyone reads it. **[Inference]** that the same holds for other value-level errors the rules can see (duplicate keys, impossible discounts); only the price case was rehearsed.
 - **Adwoa:** the order-lines table she reads has always passed these rules at the moment it became visible. She no longer has to compare totals before and after a load to find out.
-- **Lab 5B:** it reads the curated tables, so it inherits that guarantee. **[Inference]** The pattern (stage, audit, publish) carries over to a streaming write, but the branch mechanism is specific to Iceberg tables and the 5B target is PostgreSQL, so the mechanism would have to be redone there (for example a staging table and a swap in one transaction). I have not built or tested that.
+- **A different target later:** **[Inference]** the pattern (stage, audit, publish) carries over to other writes, but the branch mechanism is specific to Iceberg tables. On a PostgreSQL target it would have to be redone (for example a staging table and a swap in one transaction). I have not built or tested that.
 
 ## What it cost
 
@@ -51,5 +51,5 @@ A trap found on the way (`work/profiling/results/probe_iceberg_branch_write_2026
   - Finance's corrections are applied by a later step, after the publish, and are checked afterwards;
   - a real price rise above the catalogue would be refused until a person publishes it by hand: a deliberate trade, a false alarm costs a minute, a missed one cost a month of wrong revenue in the rehearsal;
   - one rehearsed case, on the dev-sized scratch copy; the rules were not tuned on other bad inputs.
-- **Next steps** (owner and effort are **[Assumption]**, my estimates): extend the gate to the events table (Zaydan, 1 day); add the "too small" price rule (Zaydan, half a day); redo the pattern for the PostgreSQL target of Lab 5B (Zaydan, 1 to 2 days). If only one happens, the events table first, because it is the one table still written without a check in front.
+- **Next steps** (owner and effort are **[Assumption]**, my estimates): extend the gate to the events table (Zaydan, 1 day); add the "too small" price rule (Zaydan, half a day); redo the pattern for a PostgreSQL target if one is ever needed (Zaydan, 1 to 2 days). If only one happens, the events table first, because it is the one table still written without a check in front.
 - **Complexity:** one more concept in the runbook and a branch to know about. The code is `gate.py` (about 100 lines) plus a few lines in the build and the status report.

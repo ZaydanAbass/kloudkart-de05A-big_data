@@ -118,7 +118,7 @@ Other facts that tie to the raw files: 4,104,608 delivered + 554,092 pending + 2
 - **Residual risk:** the regime boundaries (1–24 Dec, 1–10 Jan) come from the order counts; **[Assumption]** nothing else comparable happens on other dates.
 - Evidence: `impact_history.txt` (sections J and W: 495 windows used, 70 excluded as a different regime, 16 outside the history, 8 overlapping another promotion, 3 on dark days).
 
-### F-09: Events arrive up to four days late — Severity: Medium (matters most for 5B)
+### F-09: Events arrive up to four days late — Severity: Medium (matters most for any live feed)
 
 - **What it is:** a platform event can land in a folder dated up to four days after it happened, and the re-sent file is seven days late.
 - **How I detected it:** days between an event and its folder (`profile_history.txt`, "lag"). Legacy folders are named by month and 158,061 events sit in a different month's folder.
