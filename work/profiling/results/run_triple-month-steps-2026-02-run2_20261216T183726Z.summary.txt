@@ -1,0 +1,9 @@
+label=triple-month-steps-2026-02-run2
+job=build_curated.py --dataset scale-3x-copy --month 2026-02 --steps events,order_lines,checks
+exit_code=0
+wall_seconds=278
+peak_memory_mib_sampled=6140   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=323 max=406   (400 = all 4 CPUs busy)
+spark_application=local-1797446254780
+samples=108
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

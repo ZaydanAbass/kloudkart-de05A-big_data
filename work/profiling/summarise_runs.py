@@ -134,6 +134,30 @@ def main() -> None:
         )
     out += [""]
 
+    out += [
+        "## Three times today's volume, tripled copy of the history, 16 Dec (see `experiments_triple_volume.md`)",
+        "",
+        "Same pipeline as v9 (gate, 50 shuffle partitions). The month with `--steps events,order_lines,checks` is the like-for-like series; the first month series ran every step.",
+        "",
+        "| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |",
+        "|---|---|---:|---:|---:|---:|---|---|---:|",
+    ]
+    for title, pattern, target in (
+        ("3.0x full rebuild", r"triple-full-rebuild-cold", 1200),
+        ("3.0x month, same steps as 1.0x", r"triple-month-steps-2026-02-run\d", 180),
+        ("3.0x month, every step (first series)", r"triple-month-2026-02-run\d", 180),
+    ):
+        rows = [r for r in runs("run", pattern) if r["exit"] == 0 and (r["wall"] or 0) > 10]
+        if not rows:
+            continue
+        walls = [r["wall"] for r in rows]
+        med = st.median(walls)
+        out.append(
+            f"| {title} | {', '.join(f'{w:.0f}' for w in walls)} | {walls[0]:.0f} | {med:.0f} | {max(walls):.0f} | {target} | "
+            f"{'yes' if med <= target else 'no'} | {'yes' if max(walls) <= target else 'no'} | {max(r['peak'] for r in rows):,.0f} |"
+        )
+    out += [""]
+
     blk = runs("run", r"blk\d-\d-")
     if blk:
         out += [

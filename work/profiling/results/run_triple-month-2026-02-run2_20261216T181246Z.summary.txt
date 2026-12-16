@@ -1,0 +1,9 @@
+label=triple-month-2026-02-run2
+job=build_curated.py --dataset scale-3x-copy --month 2026-02
+exit_code=0
+wall_seconds=312
+peak_memory_mib_sampled=5983   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=326 max=401   (400 = all 4 CPUs busy)
+spark_application=local-1797444774775
+samples=121
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)
