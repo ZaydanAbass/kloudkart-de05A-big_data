@@ -1,0 +1,6 @@
+# Line endings: text files are stored with LF.
+* text=auto eol=lf
+# Supplied lab files that are stored with CRLF: left exactly as they were given.
+README.md -text
+generate_history.py -text
+spark-defaults.conf -text

@@ -7,6 +7,10 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
 
 # Generated outputs that are reproducible from the code (not evidence)
 work/baseline_report.csv

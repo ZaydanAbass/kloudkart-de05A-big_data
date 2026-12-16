@@ -1,0 +1,7 @@
+# Style for the code under work/. The lab's supplied files at the repository root are never linted or reformatted.
+line-length = 120
+target-version = "py313"
+extend-exclude = ["work/.pylibs", "generate_history.py", "analyst_promo_report.py"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
