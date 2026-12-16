@@ -1,0 +1,6 @@
+Two full rebuilds of the history were started by mistake about 2 minutes apart (16 Dec, 11:31:48 and 11:33:59 UTC)
+and were both stopped by hand before they finished. Their stdout and samples files are kept here, renamed with
+the prefix "aborted_", and have no summary file. They are not timings and are not used anywhere.
+
+Why they cannot be timed: two Spark jobs share the same 4 CPUs, and the history tables are written by one job at
+a time only. After stopping them, the history tables were read with status.py before the rebuild was started again.

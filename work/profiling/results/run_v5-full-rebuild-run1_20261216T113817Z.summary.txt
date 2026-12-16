@@ -1,0 +1,9 @@
+label=v5-full-rebuild-run1
+job=build_curated.py --dataset history
+exit_code=0
+wall_seconds=1043
+peak_memory_mib_sampled=6089   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=373 max=424   (400 = all 4 CPUs busy)
+spark_application=local-1797421105729
+samples=403
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)
