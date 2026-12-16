@@ -23,6 +23,9 @@ BASE="$OUT_DIR/run_${LABEL}_$(date -u +%Y%m%dT%H%M%SZ)"
 CID="$(docker compose ps -q spark)"
 echo "utc_time,mem_usage,cpu_percent" > "$BASE.samples.csv"
 
+# Power source (Windows laptops slow down on battery): 1 = discharging (battery), 2 = on AC, blank = no battery
+power() { powershell.exe -NoProfile -Command "(Get-CimInstance Win32_Battery).BatteryStatus" 2>/dev/null | tr -d '\r\n'; }
+POWER_START="$(power)"
 START=$(date +%s)
 docker compose exec -T spark spark-submit "/home/jovyan/work/jobs/$JOB" "$@" > "$BASE.stdout.txt" 2>&1 &
 RUN_PID=$!
@@ -33,6 +36,7 @@ while kill -0 "$RUN_PID" 2>/dev/null; do
 done
 wait "$RUN_PID"; CODE=$?
 END=$(date +%s)
+POWER_END="$(power)"
 
 # memory column looks like "1.2GiB / 6GiB"; CPU is a percentage of one core (400% = all four)
 read -r PEAK MEAN_CPU MAX_CPU < <(tail -n +2 "$BASE.samples.csv" | awk -F, '
@@ -50,5 +54,6 @@ read -r PEAK MEAN_CPU MAX_CPU < <(tail -n +2 "$BASE.samples.csv" | awk -F, '
   echo "cpu_percent_mean=${MEAN_CPU:-unknown} max=${MAX_CPU:-unknown}   (400 = all 4 CPUs busy)"
   echo "spark_application=$(grep -o 'application_id=[^ ]*' "$BASE.stdout.txt" | head -1 | cut -d= -f2)"
   echo "samples=$(($(wc -l < "$BASE.samples.csv")-1))"
+  echo "battery_status_start=${POWER_START:-none} end=${POWER_END:-none}   (1 = running on battery, 2 = on AC; runs on battery are not comparable)"
 } | tee "$BASE.summary.txt"
 exit "$CODE"

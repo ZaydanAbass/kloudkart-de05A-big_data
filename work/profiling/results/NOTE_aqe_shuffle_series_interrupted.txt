@@ -1,0 +1,17 @@
+The AQE / shuffle-partition series of 2026-12-15/16 (work/profiling/experiments_aqe_shuffle.md) is NOT a clean comparison.
+
+1. shuf800-run1 is invalid: the PC went to sleep for about 40,830 s in the middle of the run
+   (a gap in its samples file at 19:47:57), so its 41,093 s wall time measures nothing.
+2. After that sleep the machine was slower. Three controls with the same code and settings:
+     aqe-ctrl-start               159 s   (before the sleep)
+     aqe-ctrl-end                 203 s   (after)
+     aqe-ctrl-after-resume        214 s   (after)
+     aqe-ctrl-history-server-stopped 232 s (after, history server container stopped: not the cause)
+   The earlier controls on the final pipeline were 152, 155 and 155 s.
+3. The laptop was found running on battery (Windows reported "discharging", power plan Balanced, 78% charge).
+   That is the most likely cause of the slowdown **[Inference]**: not tested by plugging in.
+   measure_spark.sh did not record the power source at the time; it now does (battery_status_*).
+4. Runs before the sleep (ctrl-start, aqe-off x2, shuf50 x2) have no sampling gaps and are comparable
+   with each other. Runs after it (shuf800-run2, shuf800-run3-redo, aqe-off-shuf50 x2, the controls above)
+   are comparable only with each other. Nothing is compared across the sleep.
+5. The wall times of every run are kept as run files; none was deleted.

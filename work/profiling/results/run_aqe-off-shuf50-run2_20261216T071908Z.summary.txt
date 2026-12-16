@@ -1,0 +1,8 @@
+label=aqe-off-shuf50-run2
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks --exp rejects-once,fast-checks,aqe-off,shuffle-50
+exit_code=0
+wall_seconds=213
+peak_memory_mib_sampled=4246   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=317 max=410   (400 = all 4 CPUs busy)
+spark_application=local-1797405559283
+samples=77

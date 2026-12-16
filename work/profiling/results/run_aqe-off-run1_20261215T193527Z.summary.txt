@@ -1,0 +1,8 @@
+label=aqe-off-run1
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks --exp rejects-once,fast-checks,aqe-off
+exit_code=0
+wall_seconds=194
+peak_memory_mib_sampled=3984   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=320 max=414   (400 = all 4 CPUs busy)
+spark_application=local-1797363334377
+samples=74
