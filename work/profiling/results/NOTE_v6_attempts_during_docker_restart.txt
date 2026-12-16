@@ -1,0 +1,6 @@
+16 Dec 2026 - files run_v6-month-2026-02-run{1,2,3}_20261216T1325*, T1325*, T1328* are NOT measurements.
+They were started while Docker Desktop was being restarted (the Spark container was not
+running: exit_code=1, wall_seconds=1, "service spark is not running"; one attempt at 13:28:06
+started a job that was cut off when Docker was quit and has no summary file).
+The valid v6 runs are the three from 13:09 onward (13:09, 13:13 and 13:16 UTC start times, exit_code=0).
+The v7 runs (410, 234, 226 s) were run after the restart on a healthy container.
