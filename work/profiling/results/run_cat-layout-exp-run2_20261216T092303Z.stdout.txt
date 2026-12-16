@@ -1,0 +1,87 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/16 09:23:07 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/16 09:23:10 INFO SparkContext: Running Spark version 4.1.2
+26/12/16 09:23:10 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/16 09:23:10 INFO SparkContext: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/16 09:23:10 INFO ResourceUtils: ==============================================================
+26/12/16 09:23:10 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/16 09:23:10 INFO ResourceUtils: ==============================================================
+26/12/16 09:23:10 INFO SparkContext: Submitted application: kk-category-layout-history
+26/12/16 09:23:10 INFO SecurityManager: Changing view acls to: jovyan
+26/12/16 09:23:10 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/16 09:23:10 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/16 09:23:10 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/16 09:23:10 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/16 09:23:10 INFO Utils: Successfully started service 'sparkDriver' on port 46007.
+26/12/16 09:23:10 INFO SparkEnv: Registering MapOutputTracker
+26/12/16 09:23:10 INFO SparkEnv: Registering BlockManagerMaster
+26/12/16 09:23:10 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/16 09:23:10 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/16 09:23:10 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/16 09:23:10 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-b9631492-5642-4687-a26b-7c40488ae879
+26/12/16 09:23:10 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/16 09:23:10 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/16 09:23:10 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/16 09:23:11 INFO SparkContext: Added JAR file:///opt/iceberg/iceberg-spark-runtime-4.1_2.13-1.11.0.jar at spark://1b01b7721d5e:46007/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797412990115
+26/12/16 09:23:11 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/16 09:23:11 INFO ResourceProfile: Limiting resource is cpu
+26/12/16 09:23:11 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/16 09:23:11 INFO SecurityManager: Changing view acls to: jovyan
+26/12/16 09:23:11 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/16 09:23:11 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/16 09:23:11 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/16 09:23:11 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/16 09:23:11 INFO Executor: Starting executor ID driver on host 1b01b7721d5e
+26/12/16 09:23:11 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/16 09:23:11 INFO Executor: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/16 09:23:11 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/16 09:23:11 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@4e65c85e for default.
+26/12/16 09:23:11 INFO Executor: Fetching spark://1b01b7721d5e:46007/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797412990115
+26/12/16 09:23:11 INFO TransportClientFactory: Successfully created connection to 1b01b7721d5e/172.20.0.2:46007 after 45 ms (0 ms spent in bootstraps)
+26/12/16 09:23:11 INFO Utils: Fetching spark://1b01b7721d5e:46007/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to /tmp/spark-3db129da-da71-467d-b378-13ff762f3a5c/userFiles-a0c1f4ba-a51b-4359-81cf-35a687ae3e90/fetchFileTemp1395043392358984678.tmp
+26/12/16 09:23:11 INFO Executor: Adding file:/tmp/spark-3db129da-da71-467d-b378-13ff762f3a5c/userFiles-a0c1f4ba-a51b-4359-81cf-35a687ae3e90/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to class loader default
+26/12/16 09:23:11 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 39253.
+26/12/16 09:23:11 INFO NettyBlockTransferService: Server created on 1b01b7721d5e:39253
+26/12/16 09:23:11 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/16 09:23:11 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1b01b7721d5e, 39253, None)
+26/12/16 09:23:11 INFO BlockManagerMasterEndpoint: Registering block manager 1b01b7721d5e:39253 with 2.2 GiB RAM, BlockManagerId(driver, 1b01b7721d5e, 39253, None)
+26/12/16 09:23:11 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1b01b7721d5e, 39253, None)
+26/12/16 09:23:11 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1b01b7721d5e, 39253, None)
+26/12/16 09:23:12 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797412991154/events_1_local-1797412991154.zstd
+source=lake.kk.order_lines main snapshot=2047023224808595415
+built days: rows=5089479 net=6358891762.17 same as source: True (48.8s)
+built days_category: rows=5089479 net=6358891762.17 same as source: True (51.1s)
+built months: rows=5089479 net=6358891762.17 same as source: True (19.0s)
+built days_sorted: rows=5089479 net=6358891762.17 same as source: True (23.8s)
+
+## Files per layout (from the files metadata table)
+
+| Layout | Data files | Total MB | Average KB | Smallest KB | Largest KB | Rows |
+|---|---:|---:|---:|---:|---:|---:|
+| days | 728 | 97.4 | 137 | 71 | 374 | 5,089,479 |
+| days_category | 2,912 | 120.6 | 42 | 14 | 244 | 5,089,479 |
+| months | 24 | 95.1 | 4059 | 2833 | 6067 | 5,089,479 |
+| days_sorted | 728 | 97.4 | 137 | 71 | 379 | 5,089,479 |
+
+application_id=local-1797412991154 as_of=2026-10-01 q2_category=Phones and Accessories reps=5
+q1: 360 result rows; identical on all layouts: True
+q2: 90 result rows; identical on all layouts: True
+q3: 28 result rows; identical on all layouts: True
+
+## Wall seconds per query (cold = repetition 1; warm = the rest)
+
+| Query | Layout | Cold s | Warm median s | Warm min s | Warm max s |
+|---|---|---:|---:|---:|---:|
+| q1 | days | 0.67 | 0.68 | 0.42 | 1.07 |
+| q1 | days_category | 1.27 | 1.36 | 1.22 | 1.76 |
+| q1 | months | 0.80 | 0.69 | 0.62 | 0.73 |
+| q1 | days_sorted | 0.88 | 0.54 | 0.44 | 0.60 |
+| q2 | days | 0.48 | 0.42 | 0.41 | 0.54 |
+| q2 | days_category | 0.46 | 0.46 | 0.34 | 0.61 |
+| q2 | months | 0.43 | 0.42 | 0.33 | 0.47 |
+| q2 | days_sorted | 0.44 | 0.44 | 0.36 | 0.72 |
+| q3 | days | 0.13 | 0.16 | 0.14 | 0.17 |
+| q3 | days_category | 0.17 | 0.17 | 0.16 | 0.21 |
+| q3 | months | 0.26 | 0.24 | 0.21 | 0.34 |
+| q3 | days_sorted | 0.22 | 0.13 | 0.12 | 0.15 |

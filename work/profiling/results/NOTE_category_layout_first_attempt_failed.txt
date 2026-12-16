@@ -1,0 +1,14 @@
+First attempt of category_layout_experiment.py (run_cat-layout-exp_20261216T092040Z, 16 Dec) failed.
+
+- Built the first copy (days, 5,089,479 rows, net matches the source) in 43 s, then ran out of
+  memory (java.lang.OutOfMemoryError: Java heap space, exit code 52, 110 s) while writing the
+  second copy, days_category (2,912 partitions), with Iceberg's default write. The driver heap is 4 GB
+  (spark-defaults.conf, not changed).
+- Cause (reading of the stack trace, which ends in the data-writing task): one open file writer per
+  partition in each write task. This is not a measured memory profile.
+- No curated table was involved; only the scratch namespace was being written.
+- Fix: each copy is written with a per-task sort by partition (ALTER TABLE ... WRITE DISTRIBUTED BY
+  PARTITION LOCALLY ORDERED BY ...), so one file is open at a time. The run is repeated; the failed
+  attempt is kept here, not deleted.
+- Relevance for the table-layout decision: a bulk write into a day-and-category layout needed this
+  care on a 4 GB heap; the same copy into the day layout did not.

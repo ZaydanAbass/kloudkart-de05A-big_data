@@ -38,6 +38,55 @@ ADR-002 chose to partition order lines by day only and rejected "day and categor
 - If L4 reads clearly fewer bytes than L1 for Q2, my c4 is wrong and sorting inside the day file is a cheaper alternative worth writing into ADR-002.
 - Any copy whose row count or net total differs from the source invalidates the run.
 
-## Results
+## Results (written 2026-12-16, after the runs; the predictions above are unchanged)
 
-(filled in after the runs)
+Runs: `results/run_cat-layout-exp-run2_20261216T092303Z.*` (build, 5 interleaved repetitions, AC power, exit 0), scan figures `results/layout_scan_local-1797412991154.md`, file figures `results/layout_filebytes_history_20261216.txt`. A first attempt (`run_cat-layout-exp_20261216T092040Z`) ran out of memory while writing the day-and-category copy and was repeated with a per-task sort on the write (`NOTE_category_layout_first_attempt_failed.txt`). All four copies hold 5,089,479 rows with the same net total as the source, and each query returned identical results on all four layouts (checked by the script before timing).
+
+### Files per layout
+
+| Layout | Data files | Total MB | Average KB | Smallest to largest KB |
+|---|---:|---:|---:|---|
+| days (in place now) | 728 | 97.4 | 137 | 71 to 374 |
+| days_category | 2,912 | 120.6 | 42 | 14 to 244 |
+| months | 24 | 95.1 | 4,059 | 2,833 to 6,067 |
+| days_sorted | 728 | 97.4 | 137 | 71 to 379 |
+
+### What a reader must open (from file metadata: partition values and column bounds), last 90 days, and last 7 days
+
+Q2's category is "Phones and Accessories", the category with the most lines (267,536 of the 759,730 lines in the 90 days, 35%).
+
+| Query | days | days_category | months | days_sorted |
+|---|---|---|---|---|
+| Q1, 90 days, by day and category: files / MB / rows | 90 / 14.50 / 759,730 | **360 / 17.54 / 759,730** | 3 / 14.49 / 774,684 | 90 / 14.50 / 759,730 |
+| Q2, 90 days, one category: files / MB / rows | 90 / 14.50 / 759,730 | **90 / 6.17 / 267,536** | 3 / 14.49 / 774,684 | 90 / 14.50 / 759,730 |
+| Q3, 7 days: files / MB / rows | 7 / 1.08 / 56,603 | 28 / 1.33 / 56,603 | 1 / 4.83 / 256,672 | 7 / 1.08 / 56,603 |
+
+### Wall seconds, warm median (minimum to maximum), 4 warm repetitions
+
+| Query | days | days_category | months | days_sorted |
+|---|---|---|---|---|
+| Q1 | 0.68 (0.42 to 1.07) | **1.36 (1.22 to 1.76)** | 0.69 (0.62 to 0.73) | 0.54 (0.44 to 0.60) |
+| Q2 | 0.42 (0.41 to 0.54) | 0.46 (0.34 to 0.61) | 0.42 (0.33 to 0.47) | 0.44 (0.36 to 0.72) |
+| Q3 | 0.16 (0.14 to 0.17) | 0.17 (0.16 to 0.21) | 0.24 (0.21 to 0.34) | 0.13 (0.12 to 0.15) |
+
+### Against the predictions
+
+| Id | Predicted | Observed | Verdict |
+|---|---|---|---|
+| c1 | 728 / about 2,900 / 24 files | 728 / 2,912 / 24; day-and-category is also 24% larger on disk (120.6 against 97.4 MB) | Held |
+| c2 | Q1 no faster on days_category, probably slower; bytes same or somewhat larger | 1.36 s against 0.68 s (twice as slow; its fastest warm repetition, 1.22 s, is slower than the slowest on days, 1.07 s); 360 files against 90; 17.5 against 14.5 MB; 90 scan tasks against 23 | Held |
+| c3 | Q2 on days_category reads about a quarter of days' bytes; days reads as much for Q2 as for Q1; days_category not clearly faster | Reads 43% of the bytes (6.17 against 14.50 MB), not a quarter, because the chosen category holds 35% of the lines, not 25%. days reads the same 14.50 MB and 759,730 rows for Q2 as for Q1. Runtime 0.46 s against 0.42 s: not faster | Mostly held; **the quarter was wrong** (categories are not equal in size) |
+| c4 | days_sorted reads no fewer bytes than days for Q2 | 90 files, 14.50 MB and 759,730 rows, identical to days: every day file's category bounds still include all four categories | Held (at file level) |
+| c5 | months reads more lines for 7 days (256,672 against 56,603) and is no slower for 90 days | Rows as computed; 90-day Q1 0.69 s against 0.68 s | Held |
+
+### Decision against the rule written beforehand
+
+The rule was: adopt category as a second partition field only if Q2 on days_category reads under half of days' bytes **and** Q1 on days_category is not slower than days by more than the spread between repetitions. The first part is met (43%). The second is not (twice as slow, and its fastest warm repetition (1.22 s) is slower than the slowest on days (1.07 s)). **Result: ADR-002 stays day-only.** The brief's own question is Q1, which groups by category without filtering on it, and that is the query that gets worse.
+
+### Limits
+
+- Sub-second queries on a laptop that varied by day: only the ratio within this one interleaved series is claimed, not the seconds.
+- One volume (today's, scale 1.0) and one category for Q2. A rarer category would read a smaller share on days_category, and a gain would be larger; I did not run it.
+- **Row-group level was not inspected.** Iceberg's `split_offsets` was empty for these files, so I do not know how many row groups each file has. That days_sorted did not prune rests on file-level category bounds and on the scan reading the same 759,730 rows as days; it does not prove no row group was skipped inside a file.
+- **Spark's own "input bytes" figure for the scan was not used.** It reads 0.6 MB for Q1 on days but 6.2 MB for Q2 on the same files, which I cannot explain, so the table above uses file sizes from the metadata instead (`layout_scan_local-1797412991154.md` keeps the raw figures).
+- A bulk copy of two years into days_category ran out of the 4 GB driver heap with the default write and needed a per-task sort. This was a one-off bulk copy, not the pipeline's per-day or per-month writes.

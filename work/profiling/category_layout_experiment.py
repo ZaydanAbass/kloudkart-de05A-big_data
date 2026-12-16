@@ -79,14 +79,37 @@ def main() -> None:
             spark.sql(f"DROP TABLE IF EXISTS {tbl[name]} PURGE")
             spark.sql(f"CREATE TABLE {tbl[name]} USING iceberg PARTITIONED BY ({part}) {tables._PROPS} "
                       f"AS SELECT * FROM {src} VERSION AS OF {snap} LIMIT 0")
-            if ordered:
-                spark.sql(f"ALTER TABLE {tbl[name]} WRITE LOCALLY ORDERED BY category")
+            # Each write task sorts its rows by partition (and by category for days_sorted) and keeps one
+            # file open at a time. The first attempt, with Iceberg's default write (one open file per
+            # partition per task), ran out of the driver's 4 GB heap on days_category (2,912 partitions).
+            order = f"{part}, category" if ordered else part
+            spark.sql(f"ALTER TABLE {tbl[name]} WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY {order}")
             spark.sql(f"INSERT INTO {tbl[name]} SELECT * FROM {src} VERSION AS OF {snap}")
             got = spark.sql(f"SELECT count(*) n, sum(quantity * unit_price_ghs - discount_ghs) net FROM {tbl[name]}").first()
             ok = (got.n, got.net) == (want.n, want.net)
             print(f"built {name}: rows={got.n} net={got.net} same as source: {ok} ({time.perf_counter() - t0:.1f}s)")
             if not ok:
                 raise SystemExit(f"{name} differs from the source; the experiment is invalid")
+
+    if "filebytes" in steps:
+        # Files a reader must open for each query, from the files metadata table: a file is a candidate when
+        # its order_ts bounds overlap the window and (for q2) its category bounds include the category.
+        # This is what Iceberg's planning can use (partition values and column bounds both appear in the bounds).
+        as_of = spark.sql(f"SELECT max(order_ts) FROM {src}").first()[0].date() + dt.timedelta(days=1)
+        cat = args.category or spark.sql(f"SELECT category FROM {src} GROUP BY category "
+                                         f"ORDER BY count(*) DESC, category LIMIT 1").first()[0]
+        print(f"\n## Files a reader must open (as_of={as_of}, q2 category={cat})\n")
+        print("| Query | Layout | Files | MB in those files | Rows in those files |\n|---|---|---:|---:|---:|")
+        for q, days in QUERIES.items():
+            lo = as_of - dt.timedelta(days=days)
+            for name in LAYOUTS:
+                cond = (f"readable_metrics.order_ts.upper_bound >= TIMESTAMP '{lo} 00:00:00' "
+                        f"AND readable_metrics.order_ts.lower_bound < TIMESTAMP '{as_of} 00:00:00'"
+                        + (f" AND readable_metrics.category.lower_bound <= '{cat}' "
+                           f"AND readable_metrics.category.upper_bound >= '{cat}'" if q == "q2" else ""))
+                f = spark.sql(f"SELECT count(*) n, sum(file_size_in_bytes) b, sum(record_count) r "
+                              f"FROM {tbl[name]}.files WHERE {cond}").first()
+                print(f"| {q} | {name} | {f.n:,} | {f.b / 1048576:.2f} | {f.r:,} |")
 
     if not steps & {"run", "build"}:
         return

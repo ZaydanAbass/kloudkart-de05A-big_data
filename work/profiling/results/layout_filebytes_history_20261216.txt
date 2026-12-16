@@ -1,0 +1,15 @@
+## Files a reader must open (as_of=2026-10-01, q2 category=Phones and Accessories)
+| Query | Layout | Files | MB in those files | Rows in those files |
+|---|---|---:|---:|---:|
+| q1 | days | 90 | 14.50 | 759,730 |
+| q1 | days_category | 360 | 17.54 | 759,730 |
+| q1 | months | 3 | 14.49 | 774,684 |
+| q1 | days_sorted | 90 | 14.50 | 759,730 |
+| q2 | days | 90 | 14.50 | 759,730 |
+| q2 | days_category | 90 | 6.17 | 267,536 |
+| q2 | months | 3 | 14.49 | 774,684 |
+| q2 | days_sorted | 90 | 14.50 | 759,730 |
+| q3 | days | 7 | 1.08 | 56,603 |
+| q3 | days_category | 28 | 1.33 | 56,603 |
+| q3 | months | 1 | 4.83 | 256,672 |
+| q3 | days_sorted | 7 | 1.08 | 56,603 |
