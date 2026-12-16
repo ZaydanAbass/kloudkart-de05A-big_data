@@ -1,0 +1,9 @@
+application_id=local-1797418567577 apply=False
+== events
+   before: files=24 size=30.7MB smallest=891KB snapshots=2 manifests=2
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 3 unreferenced data file(s) older than 0 h (short interval: the list covers data files only; applying also removes unreferenced metadata files)
+            /home/jovyan/lake/warehouse/kk_drill/events/data/event_ts_month=2025-05/00002-10581-3ef61dd8-953b-4df8-bfc9-612677defb63-0-00001.parquet
+            /home/jovyan/lake/warehouse/kk_drill/events/data/event_ts_month=2025-07/00001-10580-3ef61dd8-953b-4df8-bfc9-612677defb63-0-00002.parquet
+            /home/jovyan/lake/warehouse/kk_drill/events/data/event_ts_month=2026-08/00002-10581-3ef61dd8-953b-4df8-bfc9-612677defb63-0-00004.parquet
+   after:  files=24 size=30.7MB smallest=891KB snapshots=2 manifests=2

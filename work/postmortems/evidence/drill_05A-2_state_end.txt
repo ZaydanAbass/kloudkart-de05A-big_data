@@ -1,0 +1,43 @@
+== last 5 run(s) of drill (newest first)
+run 20261216T110848Z  scope=full
+  11:09:19  order_lines            committed rows=101,727 snapshot=4974330597877049809
+  11:09:24  order_lines_rejects    committed rows=4,296 snapshot=3872207956985205184
+run 20261216T105957Z  scope=full
+  11:00:31  order_lines            committed rows=101,727 snapshot=7559318272829308708
+  11:00:35  order_lines_rejects    committed rows=9,579 snapshot=7580301578009296310
+run 20261216T105030Z  scope=full
+  10:53:25  events                 committed rows=2,156,785 snapshot=4847872656541481601
+  10:53:28  events_rejects         committed rows=8,288 snapshot=367241537231299330
+run 20261216T104517Z  scope=full
+  10:47:29  events                 STARTED, NEVER FINISHED  <-- killed or still running
+run 20261216T103714Z  scope=full
+  10:37:25  products               committed rows=1,200 snapshot=8239066596557337582
+  10:37:27  promotions             committed rows=74 snapshot=8147135769779787248
+  10:39:44  events                 committed rows=2,156,785 snapshot=4312117215589438488
+  10:39:46  events_rejects         committed rows=8,288 snapshot=8370351233582703710
+  10:40:07  order_lines            committed rows=101,727 snapshot=2679992189848751843
+  10:40:13  order_lines_rejects    committed rows=4,296 snapshot=4694129215389861654
+  10:40:18  finance_corrections    committed rows=33 snapshot=1558712074528313146
+  10:40:22  corrections_rejects    committed rows=7 snapshot=2094236602148946572
+  10:40:41  apply_corrections      committed rows=28 snapshot=124190165015863514
+== tables
+events: 2,156,785 rows
+  snapshot 5849666406011645207  2026-12-16 10:56:44  replace
+  snapshot 4847872656541481601  2026-12-16 10:53:24  overwrite
+  snapshot 4312117215589438488  2026-12-16 10:39:43  overwrite
+order_lines: 101,727 rows
+  snapshot 4974330597877049809  2026-12-16 11:09:18  overwrite
+  snapshot 7559318272829308708  2026-12-16 11:00:30  overwrite
+  snapshot 3694764788965741356  2026-12-16 10:49:51  replace
+  snapshot 124190165015863514  2026-12-16 10:40:41  overwrite
+  snapshot 2679992189848751843  2026-12-16 10:40:07  overwrite
+  tags: finance_corrections_before, finance_corrections_after
+rejects: 12,591 rows
+  snapshot 3872207956985205184  2026-12-16 11:09:23  overwrite
+  snapshot 7580301578009296310  2026-12-16 11:00:35  overwrite
+  snapshot 367241537231299330  2026-12-16 10:53:28  overwrite
+  snapshot 2094236602148946572  2026-12-16 10:40:21  overwrite
+  snapshot 4694129215389861654  2026-12-16 10:40:13  overwrite
+finance_corrections: 33 rows
+  snapshot 1558712074528313146  2026-12-16 10:40:18  overwrite
+promotion_performance: table does not exist yet

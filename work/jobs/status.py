@@ -53,6 +53,10 @@ def main() -> None:
     print("\n== tables")
     for name in FACTS:
         t = cfg.table(name)
+        if not spark.catalog.tableExists(t):
+            # a first build killed early has not created every table yet; the report must still work
+            print(f"\n{name}: table does not exist yet")
+            continue
         n = spark.table(t).count()
         print(f"\n{name}: {n:,} rows")
         for s in spark.sql(f"SELECT committed_at, snapshot_id, operation FROM {t}.snapshots "

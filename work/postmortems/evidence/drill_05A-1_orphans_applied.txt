@@ -1,0 +1,15 @@
+application_id=local-1797418590574 apply=True
+== events
+   before: files=24 size=30.7MB smallest=891KB snapshots=2 manifests=2
+   compact: rewritten_files=0 added_files=0
+[maintain:events:compact] 0.7s rows=None snapshot=4847872656541481601
+   manifests: rewritten_manifests=2 added_manifests=1
+[maintain:events:manifests] 2.0s rows=None snapshot=5849666406011645207
+   expire: 0 snapshot(s) beyond newest 10 and older than 7 d, not tagged
+   orphans: 3 unreferenced data file(s) older than 0 h (short interval: the list covers data files only; applying also removes unreferenced metadata files)
+            /home/jovyan/lake/warehouse/kk_drill/events/data/event_ts_month=2025-05/00002-10581-3ef61dd8-953b-4df8-bfc9-612677defb63-0-00001.parquet
+            /home/jovyan/lake/warehouse/kk_drill/events/data/event_ts_month=2025-07/00001-10580-3ef61dd8-953b-4df8-bfc9-612677defb63-0-00002.parquet
+            /home/jovyan/lake/warehouse/kk_drill/events/data/event_ts_month=2026-08/00002-10581-3ef61dd8-953b-4df8-bfc9-612677defb63-0-00004.parquet
+   orphans removed: 3
+[maintain:events:orphans] 6.7s rows=None snapshot=5849666406011645207
+   after:  files=24 size=30.7MB smallest=891KB snapshots=3 manifests=1

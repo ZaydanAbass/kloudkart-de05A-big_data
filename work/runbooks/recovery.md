@@ -1,8 +1,9 @@
 # Recovery runbook: Kloud Kart history pipeline
 
-Written before any incident drill. Every command below was written against the real jobs in `work/jobs/`
-and is rehearsed on the `dev` copy before it is trusted on `history` (rehearsal results are added to the
-post-mortems, not edited into this file).
+First written before any incident drill (git commit da9976b), then revised on 2026-12-16 after the two
+rehearsals on a scratch copy of the dev data (`postmortems/05A-1-killed-write.md` and
+`postmortems/05A-2-changed-column.md`). The changes are listed in the change log at the end. Every command
+below was written against the real jobs in `work/jobs/`; try it on a scratch dataset before trusting it on `history`.
 
 Run all commands from the project folder. In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first so the
 `/home/...` paths are not rewritten.
@@ -35,7 +36,9 @@ Use `--dataset dev` to practise and `--dataset history` for the real tables.
    ```
 
    It prints the last runs from the run ledger, flags any step that **STARTED, NEVER FINISHED**, and shows
-   each table's newest snapshots, row counts and tags.
+   each table's newest snapshots, row counts and tags. A table that does not exist yet (a first build
+   killed early) is reported as such, not as an error. A killed run's "STARTED, NEVER FINISHED" line stays
+   in the ledger for good: after a recovery it does **not** mean the problem is still there (see step 5).
 2. Confirm nothing is still running. The job runs inside the `spark` container:
 
    ```bash
@@ -89,10 +92,11 @@ the promotion table until the run has been completed.
    ```
 4. Look for orphan files. List first, delete second, and only while nothing is writing. Files younger than
    24 hours are refused by Iceberg's SQL procedure, so use the short interval (the job then uses the Action
-   API):
+   API). **Use `--list-only` for the listing.** Without it the job also compacts and rewrites manifests, which
+   commits new snapshots in the middle of an incident (found in the 05A-1 rehearsal):
 
    ```bash
-   $JOB/maintain_tables.py --dataset history --tables events,order_lines --orphan-min-age-hours 0
+   $JOB/maintain_tables.py --dataset history --tables events,order_lines --orphan-min-age-hours 0 --list-only
    ```
 
    The line `orphans: N unreferenced data file(s)` is a list, not a deletion. Read the five paths it prints:
@@ -102,9 +106,13 @@ the promotion table until the run has been completed.
    $JOB/maintain_tables.py --dataset history --tables events,order_lines --orphan-min-age-hours 0 --apply
    ```
 
-   `--apply` also expires snapshots older than the retention settings; tagged snapshots are kept.
+   `--apply` also compacts and rewrites manifests (one new snapshot per table) and expires snapshots older
+   than the retention settings; tagged snapshots are kept. A listing afterwards (`--list-only`) must show
+   `orphans: 0`.
 5. Prove the state: `build_curated.py ... --steps checks` must print `all checks passed`, and the month
-   fingerprint must match the one taken before (`fingerprint.py`, section 6).
+   fingerprint must match the one taken before (`fingerprint.py`, section 6). The recovery run has its own run
+   id, so `status.py` keeps showing the killed run's step as STARTED, NEVER FINISHED; that line is history, and
+   the fingerprint, the checks and the snapshot list are the proof.
 
 **Do not** delete files by hand in the warehouse folder, and do not re-run with `down -v`.
 
@@ -114,8 +122,22 @@ the promotion table until the run has been completed.
 file path and the exact column difference, for example `column 'price_pesewas' is double, expected int64` or
 `unexpected column 'discount_code'`. The run ledger has no new step: nothing was written.
 
-**Why it stops.** Every raw file's footer is compared with the schema recorded in `work/jobs/schemas.py`
-before any row is read. A file matching no known layout is refused, not absorbed.
+**Why it stops.** Every raw Parquet file's footer is compared with the schema recorded in `work/jobs/schemas.py`
+before any row is read. A file matching no known layout is refused, not absorbed. Rehearsed: a renamed, a
+retyped and an extra column each stopped the job in 13 s with the file and the column named.
+
+**What this does not cover (found in the 05A-2 rehearsal).**
+
+- **A change in the meaning of a value** with the same names and types (money in pesewas, a different
+  currency). The footer is identical, the job finishes with exit code 0 and every row-count check passes. The
+  rehearsal multiplied one month's revenue by about 102 and nothing complained until the new check
+  `lines priced above the catalogue list price` (section 4) was added. After any new export, compare the
+  month's revenue before and after the run and the fingerprint of the months that should not have moved.
+- **Finance's corrections CSV** has no footer: it is read by column position. A swap of columns stops the
+  job with `N unparseable line(s) in the corrections file; nothing applied`, which does not say why; open
+  the file and compare its header with `schemas.py`.
+- Not rehearsed: clickstream, promotions and products files with a changed layout (the same footer check
+  applies to the clickstream).
 
 **Steps.**
 
@@ -146,6 +168,7 @@ before any row is read. A file matching no known layout is refused, not absorbed
 | `arrival lag D days exceeds KK_MAX_ARRIVAL_LAG_DAYS` | An event arrived later than a month run reads | Raise `KK_MAX_ARRIVAL_LAG_DAYS`, record why, rebuild affected months |
 | `N corrected lines still carry the old discount` | Finance's corrections are not applied | Run `build_curated.py --steps corrections,checks` |
 | `event_id values appear more than once` | De-duplication failed | Full events rebuild; do not patch rows |
+| `N lines are priced above the catalogue list price` | A price column changed meaning (unit or currency) in a new or re-sent export | Do not publish. Find the export (`source_export_date` on the offending lines), take it out of the raw folder copy, ask the data owner, re-run the month and compare revenue before and after. It will not fire for prices that became too small |
 
 ## 5. Roll back to a previous state
 
@@ -183,3 +206,13 @@ count is the same.
 Run `maintain_tables.py` (report and compact, deletes only listed) after each full rebuild; add `--apply`
 when nothing is writing. Evidence snapshots are protected by tags (`finance_corrections_before`,
 `finance_corrections_after`); do not drop those tags.
+
+## Change log
+
+| Date | Change | Why |
+|---|---|---|
+| 2026-12-15 | First version (commit da9976b), written before any drill | Required before the drills |
+| 2026-12-16 | `status.py` reports a missing table instead of failing; section 1 explains the persistent STARTED line | Rehearsal 05A-1: the first command of the runbook crashed on a fresh dataset |
+| 2026-12-16 | Orphan listing uses `maintain_tables.py --list-only` (new option); `--apply` also rewrites manifests | Rehearsal 05A-1: the listing command committed a new snapshot |
+| 2026-12-16 | Section 3 states what the footer check cannot see; new section 4 row for the price check | Rehearsal 05A-2: a re-sent export with prices times 100 passed every check |
+

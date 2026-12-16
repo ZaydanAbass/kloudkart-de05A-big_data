@@ -219,6 +219,15 @@ def _order_lines(spark, cfg, rep: _Report, month: str | None):
         | (F.col("discount_ghs") > F.col("quantity") * F.col("unit_price_ghs"))).count()
     rep.expect(bad == 0, f"order_lines: {bad} rows break a required-column or value rule")
 
+    # A price above the catalogue list price means the money column changed meaning (for example pesewas
+    # instead of cedis). The file-footer check cannot see that: names and types are unchanged. Found by the
+    # drill 05A-2 rehearsal; on the real history the count is 0 (no line is priced above its list price).
+    above_list = (cur.join(spark.table(cfg.table("products")).select("product_id", "list_price_ghs"), "product_id")
+                  .filter(F.col("unit_price_ghs") > F.col("list_price_ghs")).count())
+    rep.add("order_lines", "lines priced above the catalogue list price", above_list, None, "must be 0")
+    rep.expect(above_list == 0,
+               f"order_lines: {above_list} lines are priced above the catalogue list price (a changed unit or currency?)")
+
     # Finance's corrections: no matched line may still carry a different discount
     fc = spark.table(cfg.table("finance_corrections")).filter(F.col("matched_line"))
     stale = (fc.join(cur_all, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count())

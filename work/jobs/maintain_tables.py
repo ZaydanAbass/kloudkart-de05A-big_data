@@ -2,6 +2,7 @@
 
     spark-submit maintain_tables.py --dataset history            # report + compact, destructive steps listed only
     spark-submit maintain_tables.py --dataset history --apply    # also expire snapshots and delete orphan files
+    spark-submit maintain_tables.py --dataset history --list-only   # change nothing: no compaction, no deletion
 
 Per table, in this order:
   1. report     files, size, snapshots, manifests
@@ -101,7 +102,7 @@ def _delete_orphans_action(spark, table: str, cutoff: dt.datetime) -> int:
 
 
 def maintain(spark: SparkSession, cfg: Settings, ledger: Ledger, name: str, apply: bool,
-             retain_last: int, max_age_days: int, orphan_hours: int) -> None:
+             retain_last: int, max_age_days: int, orphan_hours: int, list_only: bool = False) -> None:
     table = cfg.table(name)
     ident = f"{cfg.namespace}.{name}"          # procedures take namespace.table
     cat = cfg.catalog
@@ -109,16 +110,17 @@ def maintain(spark: SparkSession, cfg: Settings, ledger: Ledger, name: str, appl
     before = _stats(spark, table)
     print(f"\n== {name}\n   before: {_fmt(before)}", flush=True)
 
-    with ledger.step(f"maintain:{name}:compact", table) as r:
-        res = spark.sql(f"CALL {cat}.system.rewrite_data_files(table => '{ident}')").first()
-        r["rows"] = None
-        r["message"] = (f"rewritten_files={res['rewritten_data_files_count']} "
-                        f"added_files={res['added_data_files_count']}")
-        print(f"   compact: {r['message']}", flush=True)
-    with ledger.step(f"maintain:{name}:manifests", table) as r:
-        res = spark.sql(f"CALL {cat}.system.rewrite_manifests(table => '{ident}')").first()
-        r["message"] = f"rewritten_manifests={res[0]} added_manifests={res[1]}"
-        print(f"   manifests: {r['message']}", flush=True)
+    if not list_only:
+        with ledger.step(f"maintain:{name}:compact", table) as r:
+            res = spark.sql(f"CALL {cat}.system.rewrite_data_files(table => '{ident}')").first()
+            r["rows"] = None
+            r["message"] = (f"rewritten_files={res['rewritten_data_files_count']} "
+                            f"added_files={res['added_data_files_count']}")
+            print(f"   compact: {r['message']}", flush=True)
+        with ledger.step(f"maintain:{name}:manifests", table) as r:
+            res = spark.sql(f"CALL {cat}.system.rewrite_manifests(table => '{ident}')").first()
+            r["message"] = f"rewritten_manifests={res[0]} added_manifests={res[1]}"
+            print(f"   manifests: {r['message']}", flush=True)
 
     cutoff = now - dt.timedelta(days=max_age_days)
     cands = _expiry_candidates(spark, table, retain_last, cutoff)
@@ -160,12 +162,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--apply", action="store_true", help="really expire snapshots and delete orphan files")
+    ap.add_argument("--list-only", action="store_true",
+                    help="change nothing: skip compaction and manifest rewrite, only list expiry and orphan candidates "
+                         "(use this first in an incident; a plain run compacts, which commits new snapshots)")
     ap.add_argument("--tables", default=",".join(CURATED))
     ap.add_argument("--retain-last", type=int, default=None)
     ap.add_argument("--max-age-days", type=int, default=None)
     ap.add_argument("--orphan-min-age-hours", type=int, default=None,
                     help="lower this only when no job is writing (e.g. recovery after a killed write)")
     args = ap.parse_args()
+    if args.list_only and args.apply:
+        ap.error("--list-only and --apply contradict each other")
     cfg = Settings.from_env(dataset=args.dataset)
     spark = build_session(f"kk-maintain-{cfg.dataset}")
     spark.sparkContext.setLogLevel("ERROR")
@@ -177,7 +184,8 @@ def main() -> None:
         maintain(spark, cfg, ledger, name, args.apply,
                  args.retain_last if args.retain_last is not None else cfg.snapshot_retain_last,
                  args.max_age_days if args.max_age_days is not None else cfg.snapshot_max_age_days,
-                 args.orphan_min_age_hours if args.orphan_min_age_hours is not None else cfg.orphan_min_age_hours)
+                 args.orphan_min_age_hours if args.orphan_min_age_hours is not None else cfg.orphan_min_age_hours,
+                 args.list_only)
     spark.stop()
 
 
