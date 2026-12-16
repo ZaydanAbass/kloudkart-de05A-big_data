@@ -32,7 +32,6 @@ Settings are read from environment variables prefixed `KK_` (see `jobs/config.py
 | Improvement beyond the brief: check before publish | [improvement.md](improvement.md) (code: `jobs/gate.py`) |
 | Recovery runbook, written before the drills | [runbooks/recovery.md](runbooks/recovery.md) |
 | Post-mortems of the two drills (rehearsals) | [05A-1 killed write](postmortems/05A-1-killed-write.md), [05A-2 changed column](postmortems/05A-2-changed-column.md) |
-| Use of AI assistance | [AI_USE_LOG.md](AI_USE_LOG.md) |
 
 Per the lab README, the ADRs and reports live in `work/`, which is the folder the container mounts.
 

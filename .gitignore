@@ -23,3 +23,5 @@ work/.pylibs/
 # Generator logs carry the cohort name
 work/profiling/results/generate_scale-*.log
 work/single_machine/out_*.csv
+# The AI-use log is kept out of the repository; the facilitator receives it directly
+work/AI_USE_LOG.md
