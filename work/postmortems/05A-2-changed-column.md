@@ -1,6 +1,6 @@
 # Post-mortem 05A-2: a column changed in a new export dropped beside the history (rehearsal)
 
-- **Status:** Proposed (assistant draft, to be adopted by the owner, Zaydan)
+- **Status:** Accepted (adopted by Zaydan, 16 December 2026)
 - **Date of the event:** 2026-12-16
 - **What this is:** a rehearsal I ran myself on a scratch copy of the dev raw files (dataset `drill`, `/tmp/kk_drill/drill`; the real raw files, the dev tables and the history were not touched), **before** the instructor's unannounced drill. Five kinds of change were tried, one at a time. When the instructor's drill happens, a new post-mortem is written within a day.
 - **Evidence:** `postmortems/evidence/drill_05A-2_*`; generator in `work/drills/make_changed_export.py`.

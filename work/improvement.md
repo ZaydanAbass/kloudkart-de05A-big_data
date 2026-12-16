@@ -1,6 +1,6 @@
 # Improvement beyond the brief: check before publish (a gate in front of the order lines)
 
-**Status:** assistant draft, not yet Zaydan's; becomes Zaydan's when adopted. The choice of this improvement and its reasoning are to be confirmed or changed by Zaydan.
+**Status:** Accepted (adopted by Zaydan, 16 December 2026)
 
 ## The problem it solves
 

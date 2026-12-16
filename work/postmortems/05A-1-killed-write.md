@@ -1,6 +1,6 @@
 # Post-mortem 05A-1: a job killed while writing a curated table (rehearsal)
 
-- **Status:** Proposed (assistant draft, to be adopted by the owner, Zaydan)
+- **Status:** Accepted (adopted by Zaydan, 16 December 2026)
 - **Date of the event:** 2026-12-16
 - **What this is:** a rehearsal I ran myself on a scratch copy of the development data, **before** the instructor's unannounced drill. It follows the drill's checklist so the runbook is tested. When the instructor's drill happens, a new post-mortem is written within a day. Nothing here touched the history tables, the dev tables or any raw file: the scratch dataset is `drill` (a copy of the dev raw files in `/tmp/kk_drill/drill`, tables in the `kk_drill` namespace).
 - **Evidence:** `postmortems/evidence/drill_05A-1_*`; scripts in `work/drills/`.
