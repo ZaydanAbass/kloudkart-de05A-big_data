@@ -206,11 +206,11 @@ count is the same.
 Run `maintain_tables.py` (report and compact, deletes only listed) after each full rebuild; add `--apply`
 when nothing is writing.
 
-**The two bookkeeping tables, `run_ledger` and `reconciliation`, need it most.** Every step of every run adds a
-tiny file to them (the run diary reached 536 files of 2 KB, the reconciliation table 204, after two days of
-runs). The checks read both on every run, and the task count of four stages went from about 44 to 182, which
-slows the one-month reprocess by a few seconds and keeps growing. Compact them every few runs, and always
-before timing anything:
+**The two bookkeeping tables, `run_ledger` and `reconciliation`, collect tiny files.** Every step of every run adds
+one (the run diary reached 536 files of 2 KB, the reconciliation table 204, after two days of runs). I first thought
+this explained why the one-month reprocess got slower; **it did not**: after compacting them (536 to 4 files, 204
+to 1) the month run had the same number of tasks (2,382) and was no faster (190, 183, 176 s). Compacting them is
+still harmless housekeeping, so do it every few runs:
 
 ```bash
 $JOB/maintain_tables.py --dataset history --tables run_ledger,reconciliation
@@ -225,4 +225,4 @@ $JOB/maintain_tables.py --dataset history --tables run_ledger,reconciliation
 | 2026-12-16 | `status.py` reports a missing table instead of failing; section 1 explains the persistent STARTED line | Rehearsal 05A-1: the first command of the runbook crashed on a fresh dataset |
 | 2026-12-16 | Orphan listing uses `maintain_tables.py --list-only` (new option); `--apply` also rewrites manifests | Rehearsal 05A-1: the listing command committed a new snapshot |
 | 2026-12-16 | Section 3 states what the footer check cannot see; new section 4 row for the price check | Rehearsal 05A-2: a re-sent export with prices times 100 passed every check |
-| 2026-12-16 | Section 7: compact `run_ledger` and `reconciliation` regularly | Their tiny files (536 and 204) added tasks to every run; compacted to 4 and 1 files |
+| 2026-12-16 | Section 7: compact `run_ledger` and `reconciliation` every few runs | They collect tiny files (536 and 204). Tested as a cause of the slower month run: it was not (same tasks, no faster) |
