@@ -90,3 +90,18 @@ The rule was: adopt category as a second partition field only if Q2 on days_cate
 - **Row-group level was not inspected.** Iceberg's `split_offsets` was empty for these files, so I do not know how many row groups each file has. That days_sorted did not prune rests on file-level category bounds and on the scan reading the same 759,730 rows as days; it does not prove no row group was skipped inside a file.
 - **Spark's own "input bytes" figure for the scan was not used.** It reads 0.6 MB for Q1 on days but 6.2 MB for Q2 on the same files, which I cannot explain, so the table above uses file sizes from the metadata instead (`layout_scan_local-1797412991154.md` keeps the raw figures).
 - A bulk copy of two years into days_category ran out of the 4 GB driver heap with the default write and needed a per-task sort. This was a one-off bulk copy, not the pipeline's per-day or per-month writes.
+
+## Addendum: category on its own (written 2026-12-16, **before** this run)
+
+The checklist's tuning section lists "partitioning: by day, month or category", so category on its own is a layout to compare, separate from day-and-category. A sixth layout, **L5 `category`** (partitioned by `category` only, no time field), is built from the same snapshot and run beside `days` in one interleaved series (`--layouts days,category --steps build,run,filebytes`). `days` is the in-place layout and the baseline.
+
+| Id | Prediction | Why |
+|---|---|---|
+| c6 | L5 has only a handful of data files (4 to 8), each tens of MB | Four partitions, each about a quarter of 97 MB; Iceberg splits a file only at its target size, far above this. |
+| c7 | **Q1 (the brief's query) on L5 reads the whole table: about 5,089,479 rows, not 759,730**, and is slower than `days` | Every category has lines on every day of two years, so the 90-day window cannot skip any partition; with files this large there is probably one row group per file, so statistics on `order_ts` cannot skip anything either (not verified: row-group counts are not in the metadata). |
+| c8 | Q2 (one category) on L5 reads only that category's files: about 1.8 million rows (all of that category's lines over two years), against 267,536 on `days_category` and 759,730 on `days`; slower than `days_category` | The category is pruned but the time window is not. |
+| c9 | Q3 (7 days) on L5 reads the whole table again and is the slowest layout of the series for Q3 | A 7-day window cannot be skipped. |
+
+**Decision rule, as before:** category on its own replaces day only if the brief's query (Q1) and the 7-day query (Q3) are not slower than `days` by more than the spread between repetitions. I expect it to fail both.
+
+**What would change my mind:** Q1 on L5 reading far fewer than 5 million rows (then row-group or file statistics on `order_ts` do prune, and my c7 reasoning is wrong).

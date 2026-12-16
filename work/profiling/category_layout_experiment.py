@@ -42,7 +42,9 @@ LAYOUTS = {
     "days_category": ("days(order_ts), category", False),
     "months": ("months(order_ts)", False),
     "days_sorted": ("days(order_ts)", True),
+    "category": ("category", False),             # added 16 Dec: category on its own, no time field
 }
+DEFAULT_LAYOUTS = "days,days_category,months,days_sorted"
 QUERIES = {"q1": 90, "q2": 90, "q3": 7}      # query -> window in days
 SCRATCH_SUFFIX = "layout_exp"
 
@@ -52,6 +54,7 @@ def main() -> None:
     ap.add_argument("--dataset", default=None)
     ap.add_argument("--steps", default="build,run")
     ap.add_argument("--reps", type=int, default=5)
+    ap.add_argument("--layouts", default=DEFAULT_LAYOUTS, help="comma list of layouts to build and run")
     ap.add_argument("--category", default=None, help="category for q2 (default: the one with most lines)")
     args = ap.parse_args()
     steps = set(args.steps.split(","))
@@ -60,7 +63,11 @@ def main() -> None:
     spark.sparkContext.setLogLevel("ERROR")
     src = cfg.table("order_lines")
     scratch = f"{cfg.catalog}.{cfg.namespace}_{SCRATCH_SUFFIX}"
-    tbl = {name: f"{scratch}.{name}" for name in LAYOUTS}
+    tbl = {name: f"{scratch}.{name}" for name in LAYOUTS}      # every layout, so --steps drop removes all
+    chosen = args.layouts.split(",")
+    unknown = [n for n in chosen if n not in LAYOUTS]
+    if unknown:
+        raise SystemExit(f"unknown layout(s): {unknown}")
 
     if "drop" in steps:
         for t in tbl.values():
@@ -74,7 +81,7 @@ def main() -> None:
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {scratch}")
         want = spark.sql(f"SELECT count(*) n, sum(quantity * unit_price_ghs - discount_ghs) net FROM {src} "
                          f"VERSION AS OF {snap}").first()
-        for name, (part, ordered) in LAYOUTS.items():
+        for name, (part, ordered) in ((n, LAYOUTS[n]) for n in chosen):
             t0 = time.perf_counter()
             spark.sql(f"DROP TABLE IF EXISTS {tbl[name]} PURGE")
             spark.sql(f"CREATE TABLE {tbl[name]} USING iceberg PARTITIONED BY ({part}) {tables._PROPS} "
@@ -102,7 +109,7 @@ def main() -> None:
         print("| Query | Layout | Files | MB in those files | Rows in those files |\n|---|---|---:|---:|---:|")
         for q, days in QUERIES.items():
             lo = as_of - dt.timedelta(days=days)
-            for name in LAYOUTS:
+            for name in chosen:
                 cond = (f"readable_metrics.order_ts.upper_bound >= TIMESTAMP '{lo} 00:00:00' "
                         f"AND readable_metrics.order_ts.lower_bound < TIMESTAMP '{as_of} 00:00:00'"
                         + (f" AND readable_metrics.category.lower_bound <= '{cat}' "
@@ -116,7 +123,7 @@ def main() -> None:
 
     print("\n## Files per layout (from the files metadata table)\n")
     print("| Layout | Data files | Total MB | Average KB | Smallest KB | Largest KB | Rows |\n|---|---:|---:|---:|---:|---:|---:|")
-    for name in LAYOUTS:
+    for name in chosen:
         f = spark.sql(f"SELECT count(*) n, sum(file_size_in_bytes) b, avg(file_size_in_bytes) a, "
                       f"min(file_size_in_bytes) lo, max(file_size_in_bytes) hi, sum(record_count) r FROM {tbl[name]}.files").first()
         print(f"| {name} | {f.n:,} | {f.b / 1048576:.1f} | {f.a / 1024:.0f} | {f.lo / 1024:.0f} | {f.hi / 1024:.0f} | {f.r:,} |")
@@ -137,16 +144,16 @@ def main() -> None:
 
     # the answer must be the same on every layout, or a speed comparison means nothing
     for q in QUERIES:
-        answers = {layout: sorted(tuple(r) for r in spark.sql(sql(layout, q)).collect()) for layout in LAYOUTS}
-        same = all(a == answers["days"] for a in answers.values())
-        print(f"{q}: {len(answers['days'])} result rows; identical on all layouts: {same}")
+        answers = {layout: sorted(tuple(r) for r in spark.sql(sql(layout, q)).collect()) for layout in chosen}
+        same = all(a == answers[chosen[0]] for a in answers.values())
+        print(f"{q}: {len(answers[chosen[0]])} result rows; identical on all layouts: {same}")
         if not same:
             raise SystemExit(f"{q} gives different answers on different layouts; the experiment is invalid")
 
-    res = {(l, q): [] for l in LAYOUTS for q in QUERIES}
+    res = {(l, q): [] for l in chosen for q in QUERIES}
     for rep in range(1, args.reps + 1):
         for q in QUERIES:
-            for layout in LAYOUTS:
+            for layout in chosen:
                 spark.sparkContext.setJobDescription(f"{layout}|{q}|rep{rep}")
                 df = spark.sql(sql(layout, q))
                 t0 = time.perf_counter()
@@ -157,7 +164,7 @@ def main() -> None:
     print("\n## Wall seconds per query (cold = repetition 1; warm = the rest)\n")
     print("| Query | Layout | Cold s | Warm median s | Warm min s | Warm max s |\n|---|---|---:|---:|---:|---:|")
     for q in QUERIES:
-        for layout in LAYOUTS:
+        for layout in chosen:
             r = res[(layout, q)]
             w = r[1:]
             print(f"| {q} | {layout} | {r[0]:.2f} | {st.median(w):.2f} | {min(w):.2f} | {max(w):.2f} |")
