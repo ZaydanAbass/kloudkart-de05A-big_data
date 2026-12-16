@@ -1,0 +1,9 @@
+label=cat-only-exp
+job=../profiling/category_layout_experiment.py --dataset history --layouts days,category --steps build,run,filebytes --reps 5
+exit_code=0
+wall_seconds=117
+peak_memory_mib_sampled=5593   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=337 max=426   (400 = all 4 CPUs busy)
+spark_application=local-1797413873527
+samples=45
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

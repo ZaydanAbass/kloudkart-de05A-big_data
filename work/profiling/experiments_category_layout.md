@@ -105,3 +105,29 @@ The checklist's tuning section lists "partitioning: by day, month or category", 
 **Decision rule, as before:** category on its own replaces day only if the brief's query (Q1) and the 7-day query (Q3) are not slower than `days` by more than the spread between repetitions. I expect it to fail both.
 
 **What would change my mind:** Q1 on L5 reading far fewer than 5 million rows (then row-group or file statistics on `order_ts` do prune, and my c7 reasoning is wrong).
+
+### Addendum results: category on its own (run `results/run_cat-only-exp_20261216T093745Z.*`, scan figures `results/layout_scan_local-1797413873527.md`, file figures in its stdout)
+
+Both copies hold 5,089,479 rows with the source's net total, and all three queries return identical results on both. Five interleaved repetitions, AC power, exit 0. The scratch tables were dropped afterwards.
+
+| Measure | days (baseline) | category only |
+|---|---:|---:|
+| Data files / average size | 728 / 137 KB | **4 / 22 MB** (11 to 33 MB) |
+| Total size | 97.4 MB | 86.5 MB |
+| Q1, 90 days by day and category: files opened / MB / rows read | 90 / 14.5 / 759,730 | **4 / 86.5 / 5,089,479** |
+| Q1 warm median (min to max) | 0.65 s (0.61 to 0.72) | 0.53 s (0.44 to 0.86) |
+| Q2, one category: files / MB / rows read | 90 / 14.5 / 759,730 | 1 / 31.8 / 1,936,009 |
+| Q2 warm median | 0.60 s (0.40 to 1.18) | 0.53 s (0.38 to 1.14) |
+| Q3, 7 days: files / MB / rows read | 7 / 1.08 / 56,603 | **4 / 86.5 / 5,089,479** |
+| Q3 warm median | 0.19 s (0.13 to 0.23) | **0.31 s (0.28 to 0.46)** |
+
+| Id | Predicted | Observed | Verdict |
+|---|---|---|---|
+| c6 | 4 to 8 files, tens of MB each | 4 files, 11 to 33 MB | Held |
+| c7 | Q1 reads the whole table (about 5,089,479 rows) **and is slower than days** | Reads the whole table: 5,089,479 rows, 6.7 times as many as days. **Not slower**: 0.53 s against 0.65 s, and the ranges overlap | Rows held; **the timing prediction was wrong** |
+| c8 | Q2 reads that category's lines over two years, about 1.8 million; slower than days_category | 1,936,009 rows (7% above my figure). days_category was not in this series, so the comparison cannot be made; against days, 0.53 s against 0.60 s, no difference | Rows held; timing comparison not tested |
+| c9 | Q3 reads the whole table and is the slowest | 5,089,479 rows against 56,603 (90 times as many); 0.31 s against 0.19 s, ranges do not overlap | Held |
+
+**Decision against the rule written beforehand** (category on its own replaces day only if Q1 and Q3 are both not slower than days beyond the spread): Q1 passes (not slower), Q3 fails (0.28 s, its fastest repetition, is slower than days' slowest, 0.23 s). **Result: ADR-002 stays day-only.**
+
+What the timings do and do not say: the whole table is 86 MB, so reading all of it takes about half a second on four cores and the time hardly separates the layouts. What separates them is how much has to be read: 6.7 times the rows for the 90-day question and 90 times for the 7-day question. At today's volume that is hidden by the small table; the cost of reading the whole table grows with the table, whereas a day layout reads only the window **[Inference, not measured at larger volume]**. Spark's own scan-byte figure reads 0.0 MB for the category-only layout and was not used (see the earlier limits).
