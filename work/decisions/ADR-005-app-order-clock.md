@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
 - **Date:** 2026-12-15
-- **Decision owner:** (the learner's name, added on adoption)
+- **Decision owner:** Zaydan
 
 ## Context
 

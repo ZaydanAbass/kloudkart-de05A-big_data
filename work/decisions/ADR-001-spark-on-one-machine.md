@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
 - **Date:** 2026-12-15
-- **Decision owner:** (the learner's name, added on adoption)
+- **Decision owner:** Zaydan
 
 ## Context
 
@@ -61,7 +61,10 @@ Seconds, with minutes in brackets, from `work/profiling/results/timings_summary.
 | Spark, 4 CPU / 6 GB, full rebuild with checks | 2.0 | completes, checks pass | 1,674 (27.9) | 6,017 |
 | Spark, 4 CPU / 6 GB, one month (Feb 2026) | 1.0 | completes, row counts identical every run | 144, 144, 148 (2.4) | 4,169 |
 | Spark, 4 CPU / 6 GB, one month (Feb 2026) | 2.0 | completes, row counts identical every run | 191, 202, 204 (3.4 median) | 5,744 |
+| Spark, 4 CPU / 6 GB, full rebuild with checks, **final layout** (order lines by day, correction reason, two more checks), 15 Dec | 1.0 | completes, checks pass, output identical to the earlier build on all 48 months | 1,043 (17.4), one cold run | 5,938 |
+| Spark, 4 CPU / 6 GB, one month (Feb 2026), **final layout**, 15 Dec | 1.0 | completes, row counts identical every run | 152, 155, 155 (2.6) | 5,293 |
 
+The rows measured before the mid-lab change (order lines by month, no correction reason) are the 0.5, 1.0 (991 s and 144 s) and 2.0 rows; the two final-layout rows are the figures to read for today's volume. The 2.0 runs were not repeated on the final layout.
 Read the Spark and DuckDB rows with care: they do not do the same work. The DuckDB runs produce the report only. The Spark rebuild also writes the curated tables and rejects, and runs the reconciliation checks (a standalone checks run takes 394 s). Spark's report over the curated tables takes a further 163 s at 1.0.
 
 ## The flip points
@@ -72,21 +75,21 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 |---|---|---|
 | Pandas on 2 CPU / 2 GB | between 0.02 and 0.03 | measured |
 | DuckDB on 2 CPU / 2 GB | between 1.0 and 2.0 | measured |
-| Spark full rebuild stays under 20 minutes | about 1.3× | inferred: +670 s per extra 1.0 |
-| Spark one-month reprocess stays under 3 minutes | about 1.6× | inferred: +58 s per extra 1.0 |
-| Spark full rebuild at 3.0 | about 2,344 s (39 minutes) | inferred |
-| Spark one-month reprocess at 3.0 | about 260 s (4.3 minutes) | inferred |
+| Spark full rebuild stays under 20 minutes | about 1.2× | inferred: base 1,043 s (final layout, 15 Dec) plus +670 s per extra 1.0 (slope from the earlier runs at 1.0 and 2.0, so it mixes two layouts) |
+| Spark one-month reprocess stays under 3 minutes | about 1.4× | inferred: base 155 s (final layout, 15 Dec) plus +58 s per extra 1.0 (same mixed slope) |
+| Spark full rebuild at 3.0 | about 2,380 s (40 minutes) | inferred, same basis |
+| Spark one-month reprocess at 3.0 | about 270 s (4.5 minutes) | inferred, same basis |
 | Spark memory on the 6 GB machine | unknown; at 2.0 it reached 6,017 of 6,144 MiB | not tested beyond 2.0 |
 
 ## Consequences
 
-- **What this buys:** one set of curated, reconciled, queryable tables that Lab 5B reads; time travel for Finance's corrections; no new hardware; a month can be rebuilt in 2.4 minutes today. The same machine copes with twice the volume.
-- **What this costs:** the honest comparison is not flattering. DuckDB produced the same report on the same machine in 4.2 minutes at today's volume against a 16.7-minute Spark rebuild, though it did less. Spark is more to learn and to operate than a script, and is slower on small data. The full rebuild breaks the 20-minute target at about 1.3× today's volume, and the month breaks 3 minutes at about 1.6×.
-- **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes about 39 minutes (inferred), which only matters for recovery; a one-month reprocess takes about 4.3 minutes (inferred). The risk with the least evidence is memory at 3×, where the machine may need more RAM: one bigger machine, not a cluster.
-- **What would make me revisit this:** a month reprocess that must finish in under 3 minutes at more than 1.6× today's volume; any run killed for memory on the 6 GB machine; Lab 5B showing that freshness needs more than one machine; a decision to give up Iceberg tables, which removes the reason to keep Spark.
+- **What this buys:** one set of curated, reconciled, queryable tables that Lab 5B reads; time travel for Finance's corrections; no new hardware; a month can be reprocessed in about 2.6 minutes today (final layout, 15 Dec). The same machine copes with twice the volume (measured before the mid-lab layout change).
+- **What this costs:** the honest comparison is not flattering. DuckDB produced the same report on the same machine in 4.2 minutes at today's volume against a 17.4-minute Spark rebuild (final layout, 15 Dec), though it did less. Spark is more to learn and to operate than a script, and is slower on small data. The full rebuild breaks the 20-minute target at about 1.2× today's volume, and the month breaks 3 minutes at about 1.4×; the margins today are 13% and 14%.
+- **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes about 40 minutes (inferred), which only matters for recovery; a one-month reprocess takes about 4.5 minutes (inferred). The risk with the least evidence is memory at 3×, where the machine may need more RAM: one bigger machine, not a cluster.
+- **What would make me revisit this:** a month reprocess that must finish in under 3 minutes at more than about 1.4× today's volume; any run killed for memory on the 6 GB machine; Lab 5B showing that freshness needs more than one machine; a decision to give up Iceberg tables, which removes the reason to keep Spark.
 
 ## What this survives
 
-- Twice today's volume on the same machine, with all reconciliation checks passing (measured).
+- Twice today's volume on the same machine, with all reconciliation checks passing (measured before the mid-lab layout change; not repeated on the final layout).
 - Re-running a month: identical row counts on every run at 1.0 and 2.0 (measured).
-- It does not survive, without more work, a full rebuild inside 20 minutes beyond about 1.3× today's volume, or any use of the 2 GB laptop.
+- It does not survive, without more work, a full rebuild inside 20 minutes beyond about 1.2× today's volume, or any use of the 2 GB laptop.

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (assistant draft, to be marked Accepted when the decision owner adopts it)
 - **Date:** 2026-12-15
-- **Decision owner:** (the learner's name, added on adoption)
+- **Decision owner:** Zaydan
 
 ## Context
 
@@ -36,6 +36,8 @@ The reconciliation checks, run alone: 429 s with 2,687 MB shuffled and 2,120 MB 
 
 The adopted set (`rejects-once` and `fast-checks`) gave the final timings: full rebuild 991 s cold and 1,004 s warm median (shuffle 12.6 GB, spill 456 MB, against 21.4 GB and 2.9 GB for the first full rebuild, the 1,400 s run), one month 144 s. **A correction to my own first reading:** I left `listing` out of the adopted set because x1 alone showed no gain. The later paired runs say otherwise: 60 s in x3 against x2, 82 s in x5 against x7. The full-rebuild timings in this ADR were all measured with the adopted set *without* listing, so they do not include that gain. The only run-to-run spread I have is for the full rebuild, 72 s (953 to 1,025 s); the events-only runs were each done once. The two paired differences (60 s and 82 s) are about 0.8 and 1.1 times that spread, so they are suggestive, not conclusive. I did not adopt it afterwards, because the final figures at 0.5, 1.0 and 2.0 were taken with the adopted set as it was, and the targets were already met. Why it helps beside the narrow pass but not alone was not investigated.
 
+The timings above were taken with order lines partitioned by month. After the mid-lab change (ADR-002: order lines by day, a correction reason, two more checks) the same adopted set, on 15 Dec, took 1,043 s for the full rebuild (one cold run; shuffle 12.6 GB, spill 462 MB, peak 5,938 MiB) and 152, 155 and 155 s for one month. Those are the figures to read for the pipeline as submitted. The cost of the new layout and checks (about +52 s on the rebuild and +8 to +11 s on the month) was not isolated.
+
 ## Alternatives considered
 
 ### Alternative A: split the 30 legacy files, or add partitions, before the scan
@@ -54,20 +56,27 @@ The adopted set (`rejects-once` and `fast-checks`) gave the final timings: full 
 - **Why it is attractive:** a small speed gain at no code cost.
 - **Why rejected (measured):** 2.6% faster overall for a 38% larger events table (2,275 against 1,653 MB). The target did not need it.
 
-### Alternative D: write without redistribution
+### Alternative D: change how many tasks Spark cuts the work into (adaptive execution and shuffle partitions)
+
+- **How it would work:** settings only: switch adaptive query execution off, or set `spark.sql.shuffle.partitions` to 50 or 800 instead of the default 200. Hypotheses and predictions were committed before the runs (`work/profiling/experiments_aqe_shuffle.md`).
+- **Why it is attractive:** no code change; the checklist asks for these two settings to be compared.
+- **Result (measured, one-month reprocess, final pipeline, two interleaved blocks against a control run in the same session):** 50 partitions was about 11% faster than the control in both blocks, against my prediction of no difference. Adaptive execution off was about 6% slower, no more than the spread between control runs, so I do not claim an effect. 800 partitions was about 6% slower and raised peak memory by about 0.8 GB. The stage reports show why the 50 result is plausible: with 200 partitions several stages still ran 200 small tasks. That fewer tasks cost less overhead is an inference, not isolated.
+- **Why not adopted:** the runs were one month only. The full rebuild shuffles 12.6 GB and spills 462 MB, and fewer, larger tasks there could spill more. Adopting 50 would need both targets measured again, so it stays a candidate, not a change. Absolute seconds from that session are not comparable with the 15 Dec figures; only the ratios within the session are claimed.
+
+### Alternative E: write without redistribution
 
 - **Why it is attractive:** it cut the shuffle from 8.9 GB to 1.5 GB.
 - **Why rejected (measured):** it was slower (664 s against 638 s). I do not know why; the number of files written was not measured.
 
 ## Consequences
 
-- **What this buys:** both targets met with margin (listing, a possible further gain of about 60 to 80 s on the rebuild, is not included): 15.9 to 17.1 minutes (953 to 1,025 s) against 20, and 2.4 against 3. Less spill (456 MB against 2,928 MB in the first full rebuild); the sampled memory peak did not fall with it. Every attempt, including the failed ones, is kept and repeatable (`--exp listing`, `dist-none`, `snappy`).
+- **What this buys:** both targets met with margin on 15 Dec (listing, a possible further gain of about 60 to 80 s on the rebuild, is not included): on the final layout 17.4 minutes (1,043 s) against 20, and 2.6 minutes (152 to 155 s) against 3; on the earlier monthly layout 15.9 to 17.1 minutes and 2.4. Less spill (456 MB against 2,928 MB in the first full rebuild); the sampled memory peak did not fall with it. Every attempt, including the failed ones, is kept and repeatable (`--exp listing`, `dist-none`, `snappy`).
 - **What this costs:** the scan still has an 81× skew and one 25-second task. Memory still peaks at 6,143 MiB of 6,144 on one full run: the margin is nil. On the events-only runs the whole job took 729 s in the first version (x0) and 558 s with the adopted set (x7), about 170 s less. The per-step timers in the run log (501 s and 303 s for the events step) overstate that gain, because the narrow pass runs before the step timer starts.
-- **What it costs the client if I am wrong:** if the skew matters more than argued, a full rebuild is slower than it needs to be; it is a recovery path, not the daily one. The one-month run, the daily path, is 144 s.
-- **What would make me revisit this:** a full rebuild that no longer fits the target (inferred at about 1.3× today's volume, ADR-001); a machine with many more cores than the 30 heavy tasks; a run killed for memory; a stage in the Spark UI where the slowest task is most of the stage's wall time.
+- **What it costs the client if I am wrong:** if the skew matters more than argued, a full rebuild is slower than it needs to be; it is a recovery path, not the daily one. The one-month run, the daily path, is 144 s on the monthly layout and 152 to 155 s on the final layout (15 Dec).
+- **What would make me revisit this:** a full rebuild that no longer fits the target (inferred at about 1.2× today's volume on the final layout, ADR-001); a machine with many more cores than the 30 heavy tasks; a run killed for memory; a stage in the Spark UI where the slowest task is most of the stage's wall time.
 
 ## What this survives
 
 - The same code, unchanged, on 0.5 and on 2.0 times today's data: both complete and pass all checks (637 s and 1,674 s).
-- Repeating: four full rebuilds in 953 to 1,025 s, and three months in 144 to 148 s, on the same machine.
+- Repeating: on the monthly layout, four full rebuilds in 953 to 1,025 s and three months in 144 to 148 s; on the final layout (15 Dec), one full rebuild in 1,043 s and three months in 152 to 155 s.
 - It does not survive without further work a doubling of volume inside the 20-minute target (27.9 minutes at 2.0).
