@@ -1,0 +1,9 @@
+label=v9-shuffle50-month-2026-02-run2
+job=build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks
+exit_code=0
+wall_seconds=164
+peak_memory_mib_sampled=3772   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=313 max=411   (400 = all 4 CPUs busy)
+spark_application=local-1797435386724
+samples=63
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

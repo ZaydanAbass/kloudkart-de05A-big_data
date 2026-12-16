@@ -1,0 +1,9 @@
+label=v9-shuffle50-full-rebuild-run1
+job=build_curated.py --dataset history
+exit_code=0
+wall_seconds=991
+peak_memory_mib_sampled=5940   (container limit 6144 MiB; a floor, sampling can miss spikes)
+cpu_percent_mean=366 max=418   (400 = all 4 CPUs busy)
+spark_application=local-1797434228902
+samples=384
+battery_status_start=2 end=2   (1 = running on battery, 2 = on AC; runs on battery are not comparable)

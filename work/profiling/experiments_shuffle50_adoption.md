@@ -21,4 +21,24 @@
 
 ## Results
 
-_Filled in after the runs (below)._
+Series v9 (`results/run_v9-shuffle50-*`), 16 Dec, AC power, history server stopped, nothing else running. Settings recorded in each run log: `experiments=fast-checks,rejects-once,shuffle-50`.
+
+| Run | Wall s | Job "done in" s | Peak memory MiB | Exit | Gate | Checks |
+|---|---:|---:|---:|---:|---|---|
+| Full rebuild (cold) | 991 | 975.3 | 5,940 | 0 | 5,089,479 lines, 0 problems | passed |
+| Month 1 (cold) | 162 | 145.3 | 3,770 | 0 | 209,168 lines, 0 problems | passed |
+| Month 2 | 164 | 148.1 | 3,772 | 0 | 209,168 lines, 0 problems | passed |
+| Month 3 | 158 | 143.0 | 4,403 | 0 | 209,168 lines, 0 problems | passed |
+
+Month median 162 s (worst 164 s). Compared with series v8 (200 partitions, same code, same day): full rebuild 1,135 s to 991 s (-144 s, -13%); month median 181 s to 162 s (-19 s, -10%).
+
+| # | Prediction | Outcome |
+|---|---|---|
+| s1 | Month median 155 to 175 s | **Held**: 162 s |
+| s2 | Full rebuild 1,078 to 1,192 s, exit 0, spill under 1,000 MB | **Wrong in size, right in direction**: 991 s, under the predicted range (I expected no gain on the rebuild). Exit 0. Spill 229 MB (stage report `stages_local-1797434228902.md`), against 462 MB with 200 partitions: fewer, larger tasks spilled less here, not more |
+| s3 | Fingerprints of all 48 table-months identical | **Held**: `fingerprint_history_before_shuffle50.txt` equals `fingerprint_history_after_shuffle50.txt` (and the before file equals the one taken after the earlier v4 rebuild) |
+| s4 | Gate passes with 0 problems | **Held** on all four runs |
+
+**Decision rule applied:** all four runs exited 0; full rebuild under 1,200 s; month median under 180 s; fingerprints identical. **Adopted.**
+
+**What is not shown.** That the speed gain comes from fewer scheduling overheads is still an inference (the stage reports show 182 tasks in the small stages of the month run against 2,382 tasks in total in earlier runs, but I did not isolate it). One series each; the gain is measured on this machine on 16 Dec only. Memory is still close to the limit (5,940 of 6,144 MiB sampled peak).
