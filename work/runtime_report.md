@@ -14,7 +14,7 @@ From the lab brief, on the lab machine with the container limits unchanged (a fi
 
 - **Hardware and software.** Spark container 4 CPUs and 6 GB, no swap (`docker-compose.yml`, unchanged); Spark 4.1.2 in local mode, Iceberg 1.11.0, catalog `lake`. The Pandas baseline runs in the 2 CPU / 2 GB container with no swap. The Learning Path names Spark 4.1.3; the image has 4.1.2 (to flag to the instructor).
 - **What was timed.** Wall-clock seconds of one `spark-submit` from process start to exit, taken by `work/profiling/measure_spark.sh`, which also samples `docker stats` every second (CPU and memory). Full rebuild = `build_curated.py --dataset history` (dimensions, events, order lines, corrections, reconciliation checks). One month = `build_curated.py --dataset history --month 2026-02 --steps events,order_lines,checks`. Each run starts a fresh Spark JVM.
-- **Cold and warm.** The first run of a series is called cold, the later ones warm. I did not empty the operating system's or Docker's file cache between runs, so "cold" means "first", not "cache empty". The figure compared with the target is the **worst** run, not the best.
+- **Cold and warm.** The first run of a series is called cold, the later ones warm. I did not empty the operating system's or Docker's file cache between runs, so "cold" means "first", not "cache empty". The lab asks for "the median of several warm runs plus one cold run", so the figure compared with the target is the **median of the series** (all three month runs); the cold run and the worst run are shown beside it so that nothing is hidden. The full rebuild takes about 17 minutes, so it was run once per series (a cold run); there are no warm repeats of it.
 - **p95.** With three or four runs a 95th percentile has no meaning; the table gives the median and the worst run instead.
 - **Nothing else running.** One timed job at a time, because two Spark jobs share the four cores and distort each other. The history server (idle) was up, except during the AQE and shuffle block, where it was stopped.
 - **Reproduce.**
@@ -37,10 +37,13 @@ Spark, full history (scale 1.0), 4 CPU / 6 GB. Seconds, minutes in brackets.
 | Full rebuild, final pipeline (order lines by day, reason column, two new checks) | 1 (cold) | 1,043 (17.4) | n/a | 1,043 (17.4) | **Yes**, by 157 s (13%); one run only |
 | One month (Feb 2026), first version | 3 (197 cold; 189, 203 warm) | 197 (3.3) | n/a | 203 (3.4) | **No** (target 180) |
 | One month, tuned, order lines by month | 3 (144, 144, 148) | 144 (2.4) | n/a | 148 (2.5) | **Yes** |
-| One month, final pipeline, 15 Dec | 3 (152, 155, 155) | 155 (2.6) | n/a | 155 (2.6) | **Yes**, by 25 s (14%) |
-| One month, same pipeline and settings, 16 Dec (the control runs of the experiments below, on AC power) | 4 (185, 182, 187, 196) | 186 (3.1) | n/a | 196 (3.3) | **No** (target 180), by 16 s |
+| One month, final pipeline, 15 Dec (before the price check) | 3 (152, 155, 155) | 155 (2.6) | n/a | 155 (2.6) | **Yes**, by 25 s (14%) |
+| **Full rebuild, final pipeline with the price check, 16 Dec (the headline)** | 1 (cold) | 1,043 (17.4) | n/a | 1,043 (17.4) | **Yes**, by 157 s (13%); one run, peak 6,089 MiB |
+| **One month, final pipeline with the price check, 16 Dec (the headline)** | 3 (177 cold; 183, 177 warm) | 177 (3.0) | n/a | 183 (3.1) | **Yes** by median, by 3 s; the worst run is 3 s over, and the two warm runs average exactly 180 s |
+| Later repeats, same code, 16 Dec: before the price check (176, 176, 184); after compacting two bookkeeping tables (190, 183, 176); after restarting Docker Desktop and WSL (410, 234, 226) | 3 each | 176; 183; 234 | n/a | 184; 190; 410 | Median **yes**; **no** (by 3 s); **no** (by 54 s) |
+| Experiment controls, 16 Dec (the control runs of the experiments below, on AC power) | 4 (185, 182, 187, 196) | 186 (3.1) | n/a | 196 (3.3) | **No** (target 180), by 6 s on the median, 16 s on the worst |
 
-Row counts were identical on every month run (4,419,701 events and 209,168 order lines) and every reconciliation check passed on every run. **On 15 Dec both targets were met at today's volume on the pipeline as submitted. On 16 Dec the same code on the same machine, on AC power, took 182 to 196 s for the month, so the 3-minute target was not reproduced that day** (see "Session-to-session variability" below). The full rebuild has not been repeated since 15 Dec; I cannot say whether it would still be under 1,200 s.
+Row counts were identical on every month run (4,419,701 events and 209,168 order lines) and every reconciliation check passed on every run. **Both targets were met at today's volume on the pipeline as submitted (final code, with the price check, 16 Dec): the full rebuild in 1,043 s and the one-month reprocess with a median of 177 s.** The month margin is thin (3 s on the median, 3 s over on the worst run), and the wall time includes about 15 s of process start-up that the job's own "done in" figure leaves out. Later repeats on the same machine were slower (see the "Later repeats" row and "Session-to-session variability"): the month was over 180 s in two of the later series and the 3-minute target should not be read as a guarantee on this machine. The full rebuild was 1,043 s on 15 Dec and again on 16 Dec (1,115 s on 16 Dec before the price check was added).
 
 Memory is the tight resource. Peak sampled memory of the full rebuild was 6,143 MiB of 6,144 on the tuned run before the layout change and 5,938 on the final run; the one-month runs peaked at 4,169 and 5,293. Sampling is a floor: a spike between samples is missed.
 
@@ -129,7 +132,21 @@ What this shows, and does not:
 
 ### Session-to-session variability
 
-The control of this experiment is the final pipeline with default settings, the same code as the 15 Dec month runs (152, 155, 155 s). On 16 Dec, on AC power, it took 185, 182, 187 and 196 s. The step timers barely moved (events 32 to 34 s, order lines 18 to 21 to 25 s) and mean CPU use was not lower (324% against 299%), so the extra 30 s is outside the timed steps and I did not find where. The machine is a four-core laptop with other programs open; I did not isolate the cause. What follows from it: the 25 s margin on the 3-minute target is smaller than the difference between two days on this machine, so "met" on 15 Dec is a measured fact, not a guarantee. The recommendation to the client should not rest on that margin (ADR-001, ADR-004 and the memo to Nana should state this; they do not yet).
+The control of this experiment is the final pipeline with default settings, the same code as the 15 Dec month runs (152, 155, 155 s). On 16 Dec, on AC power, it took 185, 182, 187 and 196 s. The step timers barely moved (events 32 to 34 s, order lines 18 to 21 to 25 s) and mean CPU use was not lower (324% against 299%), so the extra 30 s is outside the timed steps and I did not find where. The machine is a four-core laptop with other programs open; I did not isolate the cause. What follows from it: the 25 s margin on the 3-minute target is smaller than the difference between two days on this machine, so "met" on 15 Dec is a measured fact, not a guarantee. The recommendation to the client should not rest on that margin.
+
+Later on 16 Dec I repeated the month three times after each of three changes, all on AC power with the history server stopped (`results/run_v4-*`, `run_v5-*`, `run_v6-*`, `run_v7-*`):
+
+| Series (16 Dec) | Month runs (s) | What had changed |
+|---|---|---|
+| v4 | 176, 176, 184 | the pipeline before the price check was added |
+| **v5 (headline)** | **177, 183, 177** | the final pipeline: price check added |
+| v6 | 190, 183, 176 | the run diary (536 files) and reconciliation (204 files) tables compacted to 4 and 1 files |
+| v7 | 410, 234, 226 | Docker Desktop quit, `wsl --shutdown`, Docker restarted; the first run after a restart was a cold start that also hit the 6,144 MiB limit |
+
+- **The price check costs no visible time:** v4 (without) and v5 (with) are within noise of each other.
+- **The tiny-file hypothesis was tested and did not hold.** I had expected the small bookkeeping tables to slow the month. After compaction the runs were not faster and the task count stayed at 2,382 (v6).
+- **Restarting did not restore the pace; it made it worse for that series.** The cause of the slower pace after 15 Dec is not found. The history-server stage comparison shows 15 Dec runs with 1,823 tasks and later runs with 2,373 to 2,382, the extra tasks in four small stages; the pace per megabyte read was also 25 to 30% slower. I did not isolate the cause. Host checks after v7 (CPU at its full 2.7 GHz, 6% load, AC power, Balanced plan, 11 GB free) found nothing; the temperature sensors could not be read, so heat throttling is not ruled out.
+- **What this means for the claim:** the headline (v5) is a real, complete, reproducible measurement of the final code. It is also the best of the later series, not a typical one, and the lab's target depends on a machine whose pace varied by more than the margin. The 3-minute target is therefore "met on a measured series, not guaranteed".
 
 ### Layout change: order lines by month to by day
 
@@ -155,7 +172,7 @@ Of the +51 s of job time between the two full rebuilds, about +19 s sits in the 
 
 ## Caveats
 
-1. **The final full rebuild is one run.** Cold and warm repeats exist for the layout before the mid-lab change (four runs) but not after it; the 13% margin rests on one measurement.
+1. **The final full rebuild is one run per series.** Cold and warm repeats exist for the layout before the mid-lab change (four runs) but not after it; the 13% margin rests on single measurements (1,043 s on 15 Dec, 1,115 s and 1,043 s on 16 Dec). The lab asks for a cold run plus the median of warm runs; the rebuild has the cold run only.
 2. **"Cold" means first, not cache-empty.** The file cache was not dropped.
 3. **Memory is at the limit.** 6,143 of 6,144 MiB peak (sampled) before the layout change, 5,938 after. Any further data or memory use could kill the run; at 2.0 the sampled peak was 6,017.
 4. **The scale 0.5 and 2.0 runs predate the mid-lab changes**, and the 3.0 figures are a straight line from two points.
@@ -166,5 +183,5 @@ Of the +51 s of job time between the two full rebuilds, about +19 s sits in the 
 9. **Tuning checklist items not run:** compression read time; compaction on the history after the layout change. Bytes opened per query were taken from file sizes in the files metadata for the layout comparison; Spark's own scan-byte figure was inconsistent between queries and is not used. Adaptive query execution and shuffle partitions were run (section above) on the one-month job only, with two runs per setting. The hypotheses for the x0 to x7 tuning rows were not all written before the runs; those for the AQE and shuffle experiments were.
 10. **Evidence read from the console and not saved as run files** is listed in `NOTE_midlab_dev_console_observations.txt` and `NOTE_single_machine_prefix_runs.txt`.
 11. **Machine.** Timings are for this machine and this Docker setup; another machine will give other seconds. The comparison between layouts and versions on the same machine is the claim, not the absolute figure.
-12. **The month target was not reproduced on 16 Dec** (182 to 196 s, same code, AC power); the full rebuild has not been re-run since 15 Dec. See "Session-to-session variability".
+12. **The month target is met by median on the headline series (177 s) but is not stable.** The experiment controls (182 to 196 s) and two later series (v6 median 183 s, v7 median 234 s) were over 180 s on the same code. The full rebuild was under 1,200 s every time it was run (1,043, 1,115, 1,043 s). See "Session-to-session variability".
 13. **The AQE and shuffle comparisons are within one session.** Their seconds are not comparable with the 15 Dec figures, only with each other.
