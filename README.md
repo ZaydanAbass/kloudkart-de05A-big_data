@@ -12,6 +12,8 @@ disk (the image is about 7 GB; the full history is a few GB).
 | `analyst_promo_report.py` | Adwoa's Pandas script, exactly as she runs it |
 | `.env.example` | Variables to copy into `.env` |
 
+The learner's own Lab 5A work is described in section 7 at the end and in [work/README.md](work/README.md).
+
 ## 1. Start the environment
 
 ```bash
@@ -118,10 +120,12 @@ deliverables:
 - [data findings](work/data_findings.md), [decisions](work/decisions/) (five ADRs), [runtime report](work/runtime_report.md)
 - [memo to the client](work/client_memo.md), [improvement beyond the brief](work/improvement.md)
 - [recovery runbook](work/runbooks/recovery.md), [post-mortems](work/postmortems/)
+- [drill scripts](work/drills/), [profiling scripts and the evidence of every run](work/profiling/results/)
 
 The supplied files above (`docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`,
 `analyst_promo_report.py`, `.env.example`) are unchanged, and so are the container limits.
 
-Tested on: 16 December 2026, from a clean clone of commit `fa10ada`, with only `.env` filled in:
+Tested on: 16 December 2026, from a clean clone of commit `fa10ada` (now part of `main` through the merge
+of pull request #1), with only `.env` filled in:
 `work/run_all.sh dev` ran to exit 0 with all checks passed, and the curated tables match the real
 environment (record in `work/profiling/results/clean_clone_test_20261216.md`).

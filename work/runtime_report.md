@@ -147,7 +147,7 @@ Later on 16 Dec I repeated the month three times after each of three changes, al
 |---|---|---|
 | v4 | 176, 176, 184 | the pipeline before the price check was added |
 | **v5 (headline)** | **177, 183, 177** | the final pipeline: price check added |
-| v6 | 190, 183, 176 | the run diary (536 files) and reconciliation (204 files) tables compacted to 4 and 1 files |
+| v6 | 190, 183, 176 | the run diary (536 files) and reconciliation (204 files) tables compacted to 4 and 1 files; three earlier attempts (13:25 to 13:28 UTC) never started the job because Docker was restarting, and are kept apart, with a note, in `results/invalid_attempts/` |
 | v7 | 410, 234, 226 | Docker Desktop quit, `wsl --shutdown`, Docker restarted; the first run after a restart was a cold start that also hit the 6,144 MiB limit |
 | v8 | 186, 181, 177 | the check-before-publish gate added (`gate.py`); 200 shuffle partitions |
 | **v9 (headline)** | **162, 164, 158** | the gate and 50 shuffle partitions |
