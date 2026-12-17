@@ -1,3 +1,4 @@
+# NOTE (added 17 Dec 2026, after the run): only the order lines were built in this scratch dataset, so a line such as 'promotion_performance: table does not exist yet' is expected, not a gap in the build.
 
 == last 1 run(s) of drill (newest first)
 

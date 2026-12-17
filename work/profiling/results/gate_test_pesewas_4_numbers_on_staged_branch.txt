@@ -1,3 +1,4 @@
+# NOTE (added 17 Dec 2026, after the run): this is the staged, refused result on branch 'audit': the deliberately bad (pesewas) prices, not real revenue. The published table is in gate_test_pesewas_4_numbers_after_refusal.txt.
 main snapshot 4974330597877049809
 reading branch audit
 2026-07	5073	6513583.67
