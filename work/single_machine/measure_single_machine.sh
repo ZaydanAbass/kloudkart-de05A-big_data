@@ -30,21 +30,24 @@ echo "utc_time,mem_usage,cpu_percent" > "$BASE.samples.csv"
 JOB="cd /home/jovyan/work/single_machine && python promo_report_duckdb.py --dataset $DATASET --out $CSV --id-buckets $ID_BUCKETS"
 START=$(date +%s)
 if [ "$WHERE" = "laptop" ]; then
-  LIMIT_MIB=2048; CPUS=2; FILTER="pandas"
-  docker compose --profile baseline run --rm --entrypoint bash pandas -c "$JOB --threads $LAPTOP_THREADS --memory-limit $LAPTOP_MEM
+  LIMIT_MIB=2048; CPUS=2
+  MONITOR="kk-duckdb-baseline-$$-$(date +%s)"
+  docker compose --profile baseline run --rm --name "$MONITOR" --entrypoint bash pandas -c "$JOB --threads $LAPTOP_THREADS --memory-limit $LAPTOP_MEM
     code=\$?
     echo CGROUP_PEAK_BYTES=\$(cat /sys/fs/cgroup/memory.peak)
     echo CGROUP_OOM_KILLS=\$(awk '/^oom_kill /{print \$2}' /sys/fs/cgroup/memory.events)
     exit \$code" > "$BASE.stdout.txt" 2>&1 &
 else
-  LIMIT_MIB=6144; CPUS=4; FILTER="spark-1"
+  LIMIT_MIB=6144; CPUS=4
+  MONITOR="$(docker compose ps -q spark)"
+  if [ -z "$MONITOR" ]; then echo "The Lab 5A Spark service is not running" >&2; exit 1; fi
   docker compose exec -T spark bash -c "$JOB --threads $LABBOX_THREADS --memory-limit $LABBOX_MEM" \
     > "$BASE.stdout.txt" 2>&1 &
 fi
 RUN_PID=$!
 while kill -0 "$RUN_PID" 2>/dev/null; do
-  docker stats --no-stream --format '{{.Name}},{{.MemUsage}},{{.CPUPerc}}' 2>/dev/null | grep -i "$FILTER" \
-    | cut -d, -f2- | while IFS= read -r line; do echo "$(date -u +%H:%M:%S),$line" >> "$BASE.samples.csv"; done
+  docker stats --no-stream --format '{{.MemUsage}},{{.CPUPerc}}' "$MONITOR" 2>/dev/null \
+    | while IFS= read -r line; do echo "$(date -u +%H:%M:%S),$line" >> "$BASE.samples.csv"; done
   sleep 1
 done
 wait "$RUN_PID"; CODE=$?

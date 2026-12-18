@@ -18,7 +18,7 @@ Counts that tie out are in the next section. Decisions that belong to Finance or
 
 ## Reconciliation
 
-Final full-history run, checks passed (`impact_history.txt`, section "reconciliation"; `run_v2-full-rebuild-run*` stdout).
+The reference reconciliation is in `impact_history.txt`. The [18 Dec final rebuilds](runtime_report.md#18-dec-full-rebuild-results) reproduced the event and order-line counts below and passed all checks.
 
 | Stage | Rows | Delta | Reason |
 |---|---|---|---|

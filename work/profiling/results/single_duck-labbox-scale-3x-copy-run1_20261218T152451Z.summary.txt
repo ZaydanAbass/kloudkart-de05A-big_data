@@ -1,0 +1,8 @@
+label=duck-labbox-scale-3x-copy-run1
+where=labbox (limit 6144 MiB, 4 CPUs) dataset=scale-3x-copy
+exit_code=0   (137 = killed for running out of memory)
+wall_seconds=1159
+peak_memory_mib_sampled=5870   (docker stats; a floor)
+cpu_percent_mean=261 max=495   (100 = one CPU busy)
+report_rows=74 events_kept=322,479,930 duplicate_copies_dropped=1,288,485 order_lines_kept=13,976,100 total_seconds=1150.6
+samples=262

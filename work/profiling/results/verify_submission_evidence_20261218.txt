@@ -1,0 +1,74 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/18 15:51:12 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/18 15:51:16 INFO SparkContext: Running Spark version 4.1.2
+26/12/18 15:51:16 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/18 15:51:16 INFO SparkContext: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/18 15:51:16 INFO ResourceUtils: ==============================================================
+26/12/18 15:51:16 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/18 15:51:16 INFO ResourceUtils: ==============================================================
+26/12/18 15:51:16 INFO SparkContext: Submitted application: kk-verify-submission
+26/12/18 15:51:16 INFO SecurityManager: Changing view acls to: jovyan
+26/12/18 15:51:16 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/18 15:51:16 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/18 15:51:16 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/18 15:51:16 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/18 15:51:17 INFO Utils: Successfully started service 'sparkDriver' on port 39897.
+26/12/18 15:51:17 INFO SparkEnv: Registering MapOutputTracker
+26/12/18 15:51:17 INFO SparkEnv: Registering BlockManagerMaster
+26/12/18 15:51:17 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/18 15:51:17 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/18 15:51:17 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/18 15:51:17 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-0b404d96-56bd-4329-ab7f-c6d6b0b5b0c8
+26/12/18 15:51:17 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/18 15:51:17 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/18 15:51:18 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/18 15:51:18 INFO SparkContext: Added JAR file:///opt/iceberg/iceberg-spark-runtime-4.1_2.13-1.11.0.jar at spark://1b01b7721d5e:39897/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797609076111
+26/12/18 15:51:18 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/18 15:51:18 INFO ResourceProfile: Limiting resource is cpu
+26/12/18 15:51:18 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/18 15:51:18 INFO SecurityManager: Changing view acls to: jovyan
+26/12/18 15:51:18 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/18 15:51:18 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/18 15:51:18 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/18 15:51:18 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/18 15:51:18 INFO Executor: Starting executor ID driver on host 1b01b7721d5e
+26/12/18 15:51:18 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/18 15:51:18 INFO Executor: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/18 15:51:18 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/18 15:51:18 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@659a5b3f for default.
+26/12/18 15:51:18 INFO Executor: Fetching spark://1b01b7721d5e:39897/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797609076111
+26/12/18 15:51:18 INFO TransportClientFactory: Successfully created connection to 1b01b7721d5e/172.20.0.2:39897 after 66 ms (0 ms spent in bootstraps)
+26/12/18 15:51:18 INFO Utils: Fetching spark://1b01b7721d5e:39897/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to /tmp/spark-baab9cc0-a121-4ab2-aea4-18c094b610e9/userFiles-3084d9fb-9038-4c65-ab5d-e713d8155af1/fetchFileTemp8502569590543715067.tmp
+26/12/18 15:51:19 INFO Executor: Adding file:/tmp/spark-baab9cc0-a121-4ab2-aea4-18c094b610e9/userFiles-3084d9fb-9038-4c65-ab5d-e713d8155af1/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to class loader default
+26/12/18 15:51:19 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 36407.
+26/12/18 15:51:19 INFO NettyBlockTransferService: Server created on 1b01b7721d5e:36407
+26/12/18 15:51:19 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/18 15:51:19 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1b01b7721d5e, 36407, None)
+26/12/18 15:51:19 INFO BlockManagerMasterEndpoint: Registering block manager 1b01b7721d5e:36407 with 2.2 GiB RAM, BlockManagerId(driver, 1b01b7721d5e, 36407, None)
+26/12/18 15:51:19 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1b01b7721d5e, 36407, None)
+26/12/18 15:51:19 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1b01b7721d5e, 36407, None)
+26/12/18 15:51:19 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797609078515/events_1_local-1797609078515.zstd
+application_id=local-1797609078515
+events: full snapshot 5347617310087798883, February snapshot 4514296700523842391; 24 months have the same row counts and content hashes; February 4,419,701 rows; only February file paths changed.
+order_lines: full snapshot 2854395757810212846, February snapshot 6656614103518313904; 24 months have the same row counts and content hashes; February 209,168 rows; only February file paths changed.
+
+== expiry_probe
+   before: files=1 size=0.0MB smallest=0KB snapshots=3 manifests=2
+   compact: rewritten_files=0 added_files=0
+[maintain:expiry_probe:compact] 0.6s rows=None snapshot=7639529083461918674
+   manifests: rewritten_manifests=2 added_manifests=1
+[maintain:expiry_probe:manifests] 1.9s rows=None snapshot=2895599343820836549
+   expire: 0 snapshot(s) beyond newest 1 and older than 0 d, not tagged
+   orphans: 0 unreferenced file(s) older than 72 h
+   after:  files=1 size=0.0MB smallest=0KB snapshots=4 manifests=1
+Traceback (most recent call last):
+  File "/home/jovyan/work/profiling/verify_submission_evidence.py", line 111, in <module>
+    main()
+    ~~~~^^
+  File "/home/jovyan/work/profiling/verify_submission_evidence.py", line 105, in main
+    verify_expiry(spark)
+    ~~~~~~~~~~~~~^^^^^^^
+  File "/home/jovyan/work/profiling/verify_submission_evidence.py", line 91, in verify_expiry
+    raise RuntimeError(f"Unexpected expiry results for {table}: {retained}, current={current}, tagged={tagged}")
+RuntimeError: Unexpected expiry results for lake.kk_rubric_expiry_20261218T155547Z.expiry_probe: {8609807136199086801, 7639529083461918674, 2895599343820836549, 5058260226702626917}, current=30, tagged=10

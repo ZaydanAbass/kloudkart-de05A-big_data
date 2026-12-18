@@ -10,7 +10,7 @@
 
 ## Predictions, written before the runs
 
-The prediction under test is the straight line in ADR-001: base 991 s (full rebuild) and 162 s (month, median) plus 670 s and 58 s for each extra 1.0×.
+The original prediction used the 16 Dec adoption baseline: 991 s for the full rebuild and 162 s for the all-run month median, plus 670 s and 58 s for each extra 1.0×. [ADR-001](../decisions/ADR-001-spark-on-one-machine.md#the-flip-points) also records a later estimate using the 18 Dec warm median.
 
 | # | Prediction | How it would be wrong |
 |---|---|---|
@@ -43,7 +43,7 @@ Run on 16 Dec 2026, AC power, history server stopped, nothing else running, the 
 
 Month median 272 s (4.5 minutes; worst 278 s). These three runs use the same steps as the 1.0× month series (v9) and the 2.0× month runs, so they are the comparison.
 
-**Note on a first month series that is not like for like.** I first ran the month with every pipeline step (products, promotions, Finance's corrections, the corrections reject table and their application, as well as events, order lines and checks): 321, 312 and 316 s (median 316 s, peak 6,023, 5,983 and 5,967 MiB; `run_triple-month-2026-02-run*`). The 1.0× series had been timed with `--steps events,order_lines,checks`, so that first series carried about 40 s of extra steps and was not comparable. I noticed this when reading the step lists, re-ran with the same steps, and kept the first series as evidence of what a month with all steps costs at 3.0×. It was not used for t2.
+**Note on a first month series that is not like for like.** I first ran the month with every pipeline step (products, promotions, Finance's corrections, the corrections reject table and their application, as well as events, order lines and checks): 321, 312 and 316 s (median 316 s, peak 6,023, 5,983 and 5,967 MiB; `run_triple-month-2026-02-run*`). The 1.0× series had been timed with `--steps events,order_lines,checks`, so that first series had an all-run median 44 s higher and covered a wider set of steps. I noticed this when reading the step lists, re-ran with the same steps, and kept the first series as evidence of what a month with all steps costs at 3.0×. It was not used for t2.
 
 | # | Prediction | Outcome |
 |---|---|---|
@@ -66,5 +66,19 @@ Note 1 (t3): the copy's Parquet footers hold 323,770,164 events and 15,930,870 o
 **What this does not show.**
 - The copy is synthetic data made from synthetic data: customers, products, sessions and the promotion list are not multiplied, and Finance's corrections apply to copy 0 only. It is not what the lab's generator would produce at 3.0.
 - The full rebuild is one cold run, so there is no spread for it; the month has three runs. The month at 3.0× reached 6,140 of 6,144 MiB on one run, so a kill for memory was close.
-- The 2.0 figures (1,674 s; month 202 s) are from the older layout and were not repeated, so the 1.0 to 3.0 comparison mixes the final pipeline with the older 2.0 point. The 3.0 and 1.0 points are both the final pipeline.
+- The 1.0× and 3.0× measurements used the final pipeline. The separate 2.0× measurements (1,674 s for the rebuild and 202 s for the all-run month median) used the older monthly layout and were not repeated.
 - Whether a bigger or better-tuned setup brings 3.0 inside the targets was not tested.
+
+## Single-machine report on the same 3.0× copy, 18 Dec
+
+DuckDB 2.0.1 ran with four threads and a 5,000 MB engine limit inside the same 4 CPU / 6 GiB container. It completed in **1,159 s** with **5,870 MiB** peak sampled memory. The Spark report phase took **356 s** after the curated build. The comparison matched **74 promotions and 17 columns per promotion**. DuckDB reads the raw copy and produces the report. Spark's separate curated rebuild also creates tables and rejects and runs reconciliation.
+
+- [DuckDB timing](results/single_duck-labbox-scale-3x-copy-run1_20261218T152451Z.summary.txt), [Spark report timing](results/run_triple-promo-perf-run1_20261218T154412Z.summary.txt), and [comparison output](results/compare_single_machine_scale-3x-copy.txt).
+- The original stats sampler also captured rows from a separate 4 GiB Spark container. Its rows were removed using the recorded container-limit column. The summary's CPU, peak and sample count were recalculated from the 6 GiB Lab 5A rows. The command's wall time was unaffected. The wrapper now addresses the intended container directly.
+
+Reproduce the two timed phases from the repository root:
+
+```bash
+work/single_machine/measure_single_machine.sh duck-labbox-scale-3x-copy-run1 labbox scale-3x-copy
+work/profiling/measure_spark.sh triple-promo-perf-run1 promo_performance.py --dataset scale-3x-copy
+```

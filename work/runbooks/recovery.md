@@ -209,7 +209,7 @@ when nothing is writing.
 **The two bookkeeping tables, `run_ledger` and `reconciliation`, collect tiny files.** Every step of every run adds
 one (the run diary reached 536 files of 2 KB, the reconciliation table 204, after two days of runs). I first thought
 this explained why the one-month reprocess got slower; **it did not**: after compacting them (536 to 4 files, 204
-to 1) the month run had the same number of tasks (2,382) and was no faster (190, 183, 176 s). Compacting them is
+to 1) the month run had the same number of tasks (2,382). The v6 February runs took 190, 183, and 176 s after compaction. The v5 runs before compaction took 177, 183, and 177 s. See the [timing summary](../profiling/results/run_summaries.md#16-dec-historical-spark-series-v4-to-v9). Compacting them is
 still harmless housekeeping, so do it every few runs:
 
 ```bash

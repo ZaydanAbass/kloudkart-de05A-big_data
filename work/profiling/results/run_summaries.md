@@ -4,52 +4,52 @@ Seconds, with minutes in brackets. Peak memory is the highest docker-stats sampl
 
 ## Spark, tuned pipeline, full history (scale 1.0), 4 CPU / 6 GB
 
-| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst ≤ target) |
+| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst < target) |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Full rebuild incl. checks (target 1,200 s) | 4 | 991 (16.5) | 1004 (16.7) | 998 (16.6) | 1025 (17.1) | 6,143 | yes |
+| Full rebuild incl. checks (target 1,200 s) | 4 | 991 (16.5) | 1004 (16.7) | 997.5 (16.6) | 1025 (17.1) | 6,143 | yes |
 | One month, Feb 2026 (target 180 s) | 3 | 144 (2.4) | 146 (2.4) | 144 (2.4) | 148 (2.5) | 4,169 | yes |
 
 ## Spark after the mid-lab changes (order lines by day, correction_reason, two new checks), full history
 
-| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst <= target) |
+| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst < target) |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Full rebuild incl. checks (target 1,200 s), cold run only | 1 | 1043 (17.4) | n/a | 1043 (17.4) | 1043 (17.4) | 5,938 | yes |
 | One month, Feb 2026 (target 180 s) | 3 | 152 (2.5) | 155 (2.6) | 155 (2.6) | 155 (2.6) | 5,293 | yes |
 
-## The final pipeline, series on 16 Dec (v4 to v9), judged the way the lab asks: the median of the series
+## 16 Dec historical Spark series (v4 to v9)
 
-Series: v4 before the price check; v5 with the price check; v6 after compacting two bookkeeping tables; v7 after a Docker Desktop and WSL restart; v8 with the check-before-publish gate (200 shuffle partitions); **v9 with the gate and 50 shuffle partitions (the submitted pipeline)**. Runs that did not start (exit code not 0) are left out. Cold = first run; the full rebuild is one cold run per series.
+Series: v4 before the price check; v5 with the price check; v6 after compacting two bookkeeping tables; v7 after a Docker Desktop and WSL restart; v8 with the check-before-publish gate (200 shuffle partitions); **v9 with the gate and 50 shuffle partitions (the submitted pipeline)**. The table includes completed benchmark runs with exit code 0. The first run in each series is cold. Each full-rebuild series here has a single run.
 
-| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |
-|---|---|---:|---:|---:|---:|---|---|---:|
-| v4 full rebuild | 1115 | 1115 | 1115 | 1115 | 1200 | yes | yes | 6,083 |
-| v5 full rebuild | 1043 | 1043 | 1043 | 1043 | 1200 | yes | yes | 6,089 |
-| v8 full rebuild, gate | 1135 | 1135 | 1135 | 1135 | 1200 | yes | yes | 5,969 |
-| **v9 full rebuild, gate + 50 partitions** | 991 | 991 | 991 | 991 | 1200 | yes | yes | 5,940 |
-| v4 month | 176, 176, 184 | 176 | 176 | 184 | 180 | yes | no | 4,605 |
-| v5 month | 177, 183, 177 | 177 | 177 | 183 | 180 | yes | no | 5,230 |
-| v6 month | 190, 183, 176 | 190 | 183 | 190 | 180 | no | no | 5,134 |
-| v7 month | 410, 234, 226 | 410 | 234 | 410 | 180 | no | no | 6,143 |
-| v8 month, gate | 186, 181, 177 | 186 | 181 | 186 | 180 | no | no | 4,308 |
-| **v9 month, gate + 50 partitions** | 162, 164, 158 | 162 | 162 | 164 | 180 | yes | yes | 4,403 |
+| Series | Runs (s, in order) | Cold | Warm median | All-run median | Worst | Target | Met by all-run median | Met by worst | Peak MiB |
+|---|---|---:|---:|---:|---:|---:|---|---|---:|
+| v4 full rebuild | 1115 | 1115 | n/a | 1115 | 1115 | 1200 | yes | yes | 6,083 |
+| v5 full rebuild | 1043 | 1043 | n/a | 1043 | 1043 | 1200 | yes | yes | 6,089 |
+| v8 full rebuild, gate | 1135 | 1135 | n/a | 1135 | 1135 | 1200 | yes | yes | 5,969 |
+| **v9 full rebuild, gate + 50 partitions** | 991 | 991 | n/a | 991 | 991 | 1200 | yes | yes | 5,940 |
+| v4 month | 176, 176, 184 | 176 | 180 | 176 | 184 | 180 | yes | no | 4,605 |
+| v5 month | 177, 183, 177 | 177 | 180 | 177 | 183 | 180 | yes | no | 5,230 |
+| v6 month | 190, 183, 176 | 190 | 179.5 | 183 | 190 | 180 | no | no | 5,134 |
+| v7 month | 410, 234, 226 | 410 | 230 | 234 | 410 | 180 | no | no | 6,143 |
+| v8 month, gate | 186, 181, 177 | 186 | 179 | 181 | 186 | 180 | no | no | 4,308 |
+| **v9 month, gate + 50 partitions** | 162, 164, 158 | 162 | 161 | 162 | 164 | 180 | yes | yes | 4,403 |
 
 ## Final pipeline full-rebuild benchmark
 
 Scale 1.0, 4 CPUs and 6 GiB, with the publish gate and 50 shuffle partitions. Run 1 is cold and runs 2 to 4 are warm.
 
-| Series (UTC start) | Cold (s) | Warm runs (s) | Warm median (s) | Worst (s) | Peak MiB |
-|---|---:|---|---:|---:|---:|
-| 20261218T111848Z | 1145 | 1094, 1070, 1083 | 1083 | 1145 | 6,061 |
+| Series (UTC start) | Cold (s) | Warm runs (s) | Warm median (s) | All-run median (s) | Worst (s) | Peak MiB |
+|---|---:|---|---:|---:|---:|---:|
+| 20261218T111848Z | 1145 | 1094, 1070, 1083 | 1083 | 1088.5 | 1145 | 6,061 |
 
 ## Three times today's volume, tripled copy of the history, 16 Dec (see `experiments_triple_volume.md`)
 
 Same pipeline as v9 (gate, 50 shuffle partitions). The month with `--steps events,order_lines,checks` is the like-for-like series; the first month series ran every step.
 
-| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |
-|---|---|---:|---:|---:|---:|---|---|---:|
-| 3.0x full rebuild | 2920 | 2920 | 2920 | 2920 | 1200 | no | no | 6,065 |
-| 3.0x month, same steps as 1.0x | 269, 278, 272 | 269 | 272 | 278 | 180 | no | no | 6,140 |
-| 3.0x month, every step (first series) | 321, 312, 316 | 321 | 316 | 321 | 180 | no | no | 6,023 |
+| Series | Runs (s, in order) | Cold | Warm median | All-run median | Worst | Target | Met by all-run median | Met by worst | Peak MiB |
+|---|---|---:|---:|---:|---:|---:|---|---|---:|
+| 3.0x full rebuild | 2920 | 2920 | n/a | 2920 | 2920 | 1200 | no | no | 6,065 |
+| 3.0x month, same steps as 1.0x | 269, 278, 272 | 269 | 275 | 272 | 278 | 180 | no | no | 6,140 |
+| 3.0x month, every step (first series) | 321, 312, 316 | 321 | 314 | 316 | 321 | 180 | no | no | 6,023 |
 
 ## AQE and shuffle-partition experiments, one-month reprocess (Feb 2026), 16 Dec, on AC power
 
@@ -57,9 +57,9 @@ Two interleaved blocks (control, AQE off, 50, 800, AQE off + 50, control), run b
 
 | Setting | Runs | Each run (s, in run order) | Median s | Min s | Max s | Peak MiB (highest sample) | Mean CPU % |
 |---|---:|---|---:|---:|---:|---:|---:|
-| Control: AQE on, 200 partitions (adopted set) | 4 | 185, 182, 187, 196 | 186 | 182 | 196 | 5,085 | 321 |
-| AQE off, 200 partitions | 2 | 195, 198 | 196 | 195 | 198 | 4,631 | 328 |
-| AQE on, 50 partitions | 2 | 167, 164 | 166 | 164 | 167 | 4,956 | 319 |
+| Control: AQE on, 200 partitions | 4 | 185, 182, 187, 196 | 186 | 182 | 196 | 5,085 | 321 |
+| AQE off, 200 partitions | 2 | 195, 198 | 196.5 | 195 | 198 | 4,631 | 328 |
+| AQE on, 50 partitions | 2 | 167, 164 | 165.5 | 164 | 167 | 4,956 | 319 |
 | AQE on, 800 partitions | 2 | 201, 195 | 198 | 195 | 201 | 5,861 | 319 |
 | AQE off, 50 partitions | 2 | 178, 170 | 174 | 170 | 178 | 4,980 | 313 |
 
@@ -68,9 +68,9 @@ Two interleaved blocks (control, AQE off, 50, 800, AQE off + 50, control), run b
 | Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Full rebuild incl. checks (target 1,200 s) | 1 | 1400 (23.3) | n/a | 1400 (23.3) | 1400 (23.3) | 5,987 | no |
-| One month, Feb 2026 (target 180 s) | 3 | 197 (3.3) | 196 (3.3) | 197 (3.3) | 203 (3.4) | 5,789 | no |
+| One month, Feb 2026, including corrections (target 180 s) | 3 | 197 (3.3) | 196 (3.3) | 197 (3.3) | 203 (3.4) | 5,789 | no |
 
-## Spark by data volume (scale 1.0 = today's history)
+## Earlier monthly-layout Spark pipeline by data volume (scale 1.0 = today’s history)
 
 | Scale | Full rebuild s | Promotion report s | Month (Feb 2026) s | Peak MiB (full rebuild) |
 |---:|---:|---:|---:|---:|
@@ -128,6 +128,7 @@ Exit code 137 = killed by the kernel for running out of memory. The container co
 |---|---|---|---:|---:|---:|---:|---:|
 | duck-labbox-history-run1 | labbox (limit 6144 MiB, 4 CPUs) | history | 0 | 252 (4.2) | 5,801 | n/a | 164 |
 | duck-labbox-scale-2.0-run1 | labbox (limit 6144 MiB, 4 CPUs) | scale-2.0 | 0 | 409 (6.8) | 5,951 | n/a | 224 |
+| duck-labbox-scale-3x-copy-run1 | labbox (limit 6144 MiB, 4 CPUs) | scale-3x-copy | 0 | 1159 (19.3) | 5,870 | n/a | 261 |
 | duck-laptop-history-fixcheck | laptop (limit 2048 MiB, 2 CPUs) | history | 0 | 412 (6.9) | 1,867 | 2,048 | 104 |
 | duck-laptop-history-run1 | laptop (limit 2048 MiB, 2 CPUs) | history | 0 | 407 (6.8) | 1,862 | 2,048 | 108 |
 | duck-laptop-scale-0.5-run1 | laptop (limit 2048 MiB, 2 CPUs) | scale-0.5 | 0 | 188 (3.1) | 2,000 | 2,048 | 117 |

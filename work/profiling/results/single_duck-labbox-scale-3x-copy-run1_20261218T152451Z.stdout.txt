@@ -1,0 +1,13 @@
+dataset=scale-3x-copy threads=4 memory_limit=5000MB id_buckets=1
+  reference data                         0.2s
+  events: find repeated ids            205.5s
+  events: pick the copies to drop      234.7s
+  events: hourly counts                630.9s
+  events: first purchase per order      52.4s
+  order lines: clean and correct        24.2s
+  promotion windows                      1.1s
+  window metrics                         1.5s
+  assemble report                        0.1s
+report_rows=74 events_kept=322,479,930 duplicate_copies_dropped=1,288,485 order_lines_kept=13,976,100
+total_seconds=1150.6
+wrote /home/jovyan/work/single_machine/out_scale-3x-copy.csv

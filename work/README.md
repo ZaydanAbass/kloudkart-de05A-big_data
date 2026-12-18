@@ -13,7 +13,7 @@ Rebuilds the curated, reconciled history of Kloud Kart's two years of events and
 From the repository root, with only `.env` filled in:
 
 ```bash
-work/run_all.sh          # the full two-year history; generates the raw exports first if the data volume is empty (20 to 40 minutes), then about 18 to 19 minutes for the curated rebuild in the 18 Dec benchmark
+work/run_all.sh          # the full two-year history; generates the raw exports first if the data volume is empty (20 to 40 minutes), then the curated rebuild and the remaining report and maintenance steps
 work/run_all.sh dev      # the small development copy, for a quick check
 ```
 
@@ -23,7 +23,7 @@ Settings are read from environment variables prefixed `KK_` (see `jobs/config.py
 
 ## Tested on
 
-- 16 December 2026, clean clone of commit `fa10ada` (branch `docs/consistency-fixes-and-triple-volume`): `work/run_all.sh dev` with only `.env` filled in ran to exit 0, all checks passed, and the curated tables' fingerprints match the real environment (`profiling/results/clean_clone_test_20261216.md`). The full-history rebuild was timed separately ([runtime_report.md](runtime_report.md)).
+- 16 December 2026, clean clone of commit `fa10ada` (branch `docs/consistency-fixes-and-triple-volume`): `work/run_all.sh dev` with only `.env` filled in ran to exit 0, all checks passed, and the curated tables' fingerprints match the real environment (`profiling/results/clean_clone_test_20261216.md`). The [18 Dec full-history benchmark](runtime_report.md#18-dec-full-rebuild-results) measured the curated rebuild separately from raw generation and the later report and maintenance steps. Its warm median was 18m 03s, and the slowest run took 19m 05s.
 - The final commit on `main` after merge is recorded in the submission message, because a commit cannot name its own hash.
 
 ## Where to look
@@ -33,6 +33,7 @@ Settings are read from environment variables prefixed `KK_` (see `jobs/config.py
 | What is wrong with the data, ranked, with numbers | [data_findings.md](data_findings.md) |
 | Decisions | [ADR-001 Spark on one machine](decisions/ADR-001-spark-on-one-machine.md), [ADR-002 table layout](decisions/ADR-002-table-layout.md), [ADR-003 duplicates, re-exports, corrections](decisions/ADR-003-duplicates-reexports-corrections.md), [ADR-004 uneven work and tuning](decisions/ADR-004-uneven-work-and-tuning.md), [ADR-005 app order clock](decisions/ADR-005-app-order-clock.md) |
 | Timings against the two targets, with the Spark evidence | [runtime_report.md](runtime_report.md); every run in [profiling/results/run_summaries.md](profiling/results/run_summaries.md) (generated) |
+| Snapshot verification and expiry test | [February snapshot comparison](profiling/results/verify_submission_evidence_20261218.txt), [actual scratch-table expiry](profiling/results/verify_submission_expiry_20261218.txt) |
 | Memo to the client | [client_memo.md](client_memo.md) |
 | Improvement beyond the brief: check before publish | [improvement.md](improvement.md) (code: `jobs/gate.py`) |
 | Recovery runbook, written before the drills | [runbooks/recovery.md](runbooks/recovery.md) |
@@ -48,7 +49,7 @@ work/profiling/measure_spark.sh <label> build_curated.py --dataset history --mon
 python work/profiling/summarise_runs.py                                                                      # rebuilds run_summaries.md
 ```
 
-Each run leaves its summary, log and per-second CPU and memory samples in `profiling/results/`. Run one job at a time, with the history server stopped and the laptop on AC power.
+Each run leaves its summary, log and CPU and memory samples in `profiling/results/`. Run one job at a time, with the history server stopped and the laptop on AC power.
 
 ## Drills
 

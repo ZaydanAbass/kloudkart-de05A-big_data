@@ -6,7 +6,7 @@
 
 ## Context
 
-The first version of the pipeline missed both targets: a full rebuild took 1,400 s (23.3 minutes) against 1,200, and one month took 197 s median against 180. The raw files are very uneven, and that unevenness shows in the Spark UI.
+The first version of the pipeline missed both targets: a full rebuild took 1,400 s (23.3 minutes) against 1,200, and one month took 197 s median against 180 with events, order lines, the separate corrections step, and checks. The raw files are very uneven, and that unevenness shows in the Spark UI.
 
 - **The files** (`file_shape_history.txt`): 9,199 platform files with a median of 1,339 rows and 0.03 MB each, and 30 legacy files with a median of 1.55 M rows and 31.9 MB each. One product (10846) is 14.4% of all events.
 - **The skew:** the scan stage reading them has a median task of 0.31 s and a slowest task of 25.0 s in the tuned full rebuild (81×). In the first full rebuild the same stage was 0.56 s against 40.3 s (72.2×), and 0.48 s against 39.5 s (81.5×) in the events-only run of the first version (x0 below). The same stage was 137.7× at scale 0.5 and 67.8× at scale 2.0.
@@ -73,14 +73,14 @@ The timings above were taken with order lines partitioned by month. After the mi
 
 ## Consequences
 
-- **What this buys:** on 18 Dec, all four final-pipeline full rebuilds met the 20-minute target, with an 18m 03s warm median. The 16 Dec final-pipeline February series had a median of 162 s, under the 180 s target. The 16 Dec before-and-after timings above document the adoption decision. See the [runtime report](../runtime_report.md#18-dec-full-rebuild-results) for the follow-up logs.
+- **What this buys:** on 18 Dec, all four final-pipeline full rebuilds met the 20-minute target, with an 18m 03s warm median. The 16 Dec final-pipeline February series had a warm median of 161 s and an all-run median of 162 s. All three runs were under 180 s. The 16 Dec before-and-after timings above document the adoption decision. See the [runtime report](../runtime_report.md#18-dec-full-rebuild-results) for the follow-up logs.
 - **What this costs:** the earlier tuned scan had 81× skew and one 25-second task. Peak sampled memory was 6,061 of 6,144 MiB on the 18 Dec series. In the events-only experiments the whole job took 755 s with all switches off (x0) and 578 s with the narrow rejection pass (x7). The wall figures capture work that falls outside the per-step timer.
 - **What it costs the client if I am wrong:** if the skew matters more than argued, a full rebuild is slower than it needs to be; it is a recovery path, not the daily one. The one-month run, the daily path, is 144 s on the monthly layout, 152 to 155 s on the final layout (15 Dec) and a median of 162 s on the final pipeline with the gate and 50 shuffle partitions (16 Dec).
 - **What would make me revisit this:** a full rebuild that no longer fits the target (see the volume estimates in ADR-001); a machine with many more cores than the 30 heavy tasks; a run killed for memory; a stage in the Spark UI where the slowest task is most of the stage's wall time.
 
 ## What this survives
 
-- The same code, unchanged, on 0.5 and on 2.0 times today's data: both complete and pass all checks (637 s and 1,674 s).
+- The earlier monthly-layout pipeline, before the publish gate and 50 shuffle partitions, on 0.5× and 2.0× today’s data: both complete and pass all checks (637 s and 1,674 s).
 - Repeating: the 18 Dec final pipeline took 1,145 s cold and 1,094, 1,070, and 1,083 s warm for the full rebuild. The 16 Dec February series took 162 s cold and 164 and 158 s warm.
 - It does not survive without further work a doubling of volume inside the 20-minute target (27.9 minutes at 2.0).
 - **At 3× today's volume:** the full rebuild peaked at 5,940 MiB of the 6 GB limit at 1.0× and spilled 229 MB; on the tripled copy it peaked at 6,065 MiB and spilled 14,106 MB, taking 48.7 minutes (ADR-001). The tuning set that helps at 1.0× does not keep 3× inside the target; the limit is memory.

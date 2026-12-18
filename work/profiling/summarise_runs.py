@@ -55,11 +55,11 @@ def family(rows: list[dict], title: str, target: float | None = None) -> list[st
     med = st.median(walls)
     lines = [
         f"| {title} | {len(rows)} | {cold:.0f} ({mins(cold)}) | "
-        + (f"{st.median(warm):.0f} ({mins(st.median(warm))})" if warm else "n/a")
+        + (f"{st.median(warm):g} ({mins(st.median(warm))})" if warm else "n/a")
         + " | "
-        + f"{med:.0f} ({mins(med)}) | {max(walls):.0f} ({mins(max(walls))}) | "
+        + f"{med:g} ({mins(med)}) | {max(walls):.0f} ({mins(max(walls))}) | "
         + f"{max(r['peak'] for r in rows):,.0f} | "
-        + (("yes" if max(walls) <= target else "no") if target else "")
+        + (("yes" if max(walls) < target else "no") if target else "")
         + " |"
     ]
     return lines
@@ -78,7 +78,7 @@ def main() -> None:
     out += [
         "## Spark, tuned pipeline, full history (scale 1.0), 4 CPU / 6 GB",
         "",
-        "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst ≤ target) |",
+        "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst < target) |",
         "|---|---:|---:|---:|---:|---:|---:|---|",
     ]
     full_v2 = runs("run", r"v2-full-rebuild-run\d")
@@ -90,7 +90,7 @@ def main() -> None:
     out += [
         "## Spark after the mid-lab changes (order lines by day, correction_reason, two new checks), full history",
         "",
-        "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst <= target) |",
+        "| Scenario | Runs | Cold run | Warm median | Median of all | Worst | Peak MiB | Target met (worst < target) |",
         "|---|---:|---:|---:|---:|---:|---:|---|",
     ]
     full_v3 = runs("run", r"v3-full-rebuild-cold-run\d")
@@ -102,14 +102,14 @@ def main() -> None:
     out += [""]
 
     out += [
-        "## The final pipeline, series on 16 Dec (v4 to v9), judged the way the lab asks: the median of the series",
+        "## 16 Dec historical Spark series (v4 to v9)",
         "",
         "Series: v4 before the price check; v5 with the price check; v6 after compacting two bookkeeping tables; v7 after a Docker Desktop and WSL restart; "
         "v8 with the check-before-publish gate (200 shuffle partitions); **v9 with the gate and 50 shuffle partitions (the submitted pipeline)**. "
-        "Runs that did not start (exit code not 0) are left out. Cold = first run; the full rebuild is one cold run per series.",
+        "The table includes completed benchmark runs with exit code 0. The first run in each series is cold. Each full-rebuild series here has a single run.",
         "",
-        "| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |",
-        "|---|---|---:|---:|---:|---:|---|---|---:|",
+        "| Series | Runs (s, in order) | Cold | Warm median | All-run median | Worst | Target | Met by all-run median | Met by worst | Peak MiB |",
+        "|---|---|---:|---:|---:|---:|---:|---|---|---:|",
     ]
     for title, pattern, target in (
         ("v4 full rebuild", r"v4-full-rebuild-run\d", 1200),
@@ -128,9 +128,11 @@ def main() -> None:
             continue
         walls = [r["wall"] for r in rows]
         med = st.median(walls)
+        warm_med = f"{st.median(walls[1:]):g}" if len(walls) > 1 else "n/a"
         out.append(
-            f"| {title} | {', '.join(f'{w:.0f}' for w in walls)} | {walls[0]:.0f} | {med:.0f} | {max(walls):.0f} | {target} | "
-            f"{'yes' if med <= target else 'no'} | {'yes' if max(walls) <= target else 'no'} | {max(r['peak'] for r in rows):,.0f} |"
+            f"| {title} | {', '.join(f'{w:.0f}' for w in walls)} | {walls[0]:.0f} | {warm_med} | "
+            f"{med:g} | {max(walls):.0f} | {target} | "
+            f"{'yes' if med < target else 'no'} | {'yes' if max(walls) < target else 'no'} | {max(r['peak'] for r in rows):,.0f} |"
         )
     out += [""]
 
@@ -145,8 +147,8 @@ def main() -> None:
             "Scale 1.0, 4 CPUs and 6 GiB, with the publish gate and 50 shuffle partitions. "
             "Run 1 is cold and runs 2 to 4 are warm.",
             "",
-            "| Series (UTC start) | Cold (s) | Warm runs (s) | Warm median (s) | Worst (s) | Peak MiB |",
-            "|---|---:|---|---:|---:|---:|",
+            "| Series (UTC start) | Cold (s) | Warm runs (s) | Warm median (s) | All-run median (s) | Worst (s) | Peak MiB |",
+            "|---|---:|---|---:|---:|---:|---:|",
         ]
         for series, attempts in sorted(repeats.items()):
             if set(attempts) != {1, 2, 3, 4} or any(row["exit"] != 0 for row in attempts.values()):
@@ -155,8 +157,8 @@ def main() -> None:
             cold, *warm = walls
             out.append(
                 f"| {series.removeprefix('final-full-rebuild-')} | {cold:.0f} | "
-                f"{', '.join(f'{wall:.0f}' for wall in warm)} | {st.median(warm):.0f} | "
-                f"{max(walls):.0f} | {max(row['peak'] for row in attempts.values()):,.0f} |"
+                f"{', '.join(f'{wall:.0f}' for wall in warm)} | {st.median(warm):g} | "
+                f"{st.median(walls):g} | {max(walls):.0f} | {max(row['peak'] for row in attempts.values()):,.0f} |"
             )
         out += [""]
 
@@ -165,8 +167,8 @@ def main() -> None:
         "",
         "Same pipeline as v9 (gate, 50 shuffle partitions). The month with `--steps events,order_lines,checks` is the like-for-like series; the first month series ran every step.",
         "",
-        "| Series | Runs (s, in order) | Cold | Median | Worst | Target | Met by median | Met by worst | Peak MiB |",
-        "|---|---|---:|---:|---:|---:|---|---|---:|",
+        "| Series | Runs (s, in order) | Cold | Warm median | All-run median | Worst | Target | Met by all-run median | Met by worst | Peak MiB |",
+        "|---|---|---:|---:|---:|---:|---:|---|---|---:|",
     ]
     for title, pattern, target in (
         ("3.0x full rebuild", r"triple-full-rebuild-cold", 1200),
@@ -178,9 +180,11 @@ def main() -> None:
             continue
         walls = [r["wall"] for r in rows]
         med = st.median(walls)
+        warm_med = f"{st.median(walls[1:]):g}" if len(walls) > 1 else "n/a"
         out.append(
-            f"| {title} | {', '.join(f'{w:.0f}' for w in walls)} | {walls[0]:.0f} | {med:.0f} | {max(walls):.0f} | {target} | "
-            f"{'yes' if med <= target else 'no'} | {'yes' if max(walls) <= target else 'no'} | {max(r['peak'] for r in rows):,.0f} |"
+            f"| {title} | {', '.join(f'{w:.0f}' for w in walls)} | {walls[0]:.0f} | {warm_med} | "
+            f"{med:g} | {max(walls):.0f} | {target} | "
+            f"{'yes' if med < target else 'no'} | {'yes' if max(walls) < target else 'no'} | {max(r['peak'] for r in rows):,.0f} |"
         )
     out += [""]
 
@@ -198,7 +202,7 @@ def main() -> None:
             "|---|---:|---|---:|---:|---:|---:|---:|",
         ]
         for key, title in (
-            ("ctrl", "Control: AQE on, 200 partitions (adopted set)"),
+            ("ctrl", "Control: AQE on, 200 partitions"),
             ("aqe-off", "AQE off, 200 partitions"),
             ("shuf50", "AQE on, 50 partitions"),
             ("shuf800", "AQE on, 800 partitions"),
@@ -209,7 +213,7 @@ def main() -> None:
                 continue
             w = [r["wall"] for r in rows]
             out.append(
-                f"| {title} | {len(rows)} | {', '.join(f'{x:.0f}' for x in w)} | {st.median(w):.0f} | "
+                f"| {title} | {len(rows)} | {', '.join(f'{x:.0f}' for x in w)} | {st.median(w):g} | "
                 f"{min(w):.0f} | {max(w):.0f} | {max(r['peak'] for r in rows):,.0f} | "
                 f"{st.mean(r['cpu'] for r in rows):.0f} |"
             )
@@ -224,11 +228,11 @@ def main() -> None:
     v1_full = runs("run", r"v1-full-rebuild-clean-run1")
     v1_month = runs("run", r"v1-month-2026-02-run\d")
     out += family(v1_full, "Full rebuild incl. checks (target 1,200 s)", 1200)
-    out += family(v1_month, "One month, Feb 2026 (target 180 s)", 180)
+    out += family(v1_month, "One month, Feb 2026, including corrections (target 180 s)", 180)
     out += [""]
 
     out += [
-        "## Spark by data volume (scale 1.0 = today's history)",
+        "## Earlier monthly-layout Spark pipeline by data volume (scale 1.0 = today’s history)",
         "",
         "| Scale | Full rebuild s | Promotion report s | Month (Feb 2026) s | Peak MiB (full rebuild) |",
         "|---:|---:|---:|---:|---:|",

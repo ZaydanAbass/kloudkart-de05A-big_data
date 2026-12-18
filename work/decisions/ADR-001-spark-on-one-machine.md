@@ -33,7 +33,7 @@ Build and run the pipeline on Spark in local mode, with Iceberg tables, on the e
 
 ### Alternative C: DuckDB, one process, no cluster
 
-- **How it would work:** the same promotion report computed straight from the raw files with the same cleaning rules and settings (`work/single_machine/promo_report_duckdb.py`); output checked against the Spark table: all 74 promotions, 17 columns each, identical on the development copy, at 0.5, on the full history and at 2.0 (`compare_single_machine_*.txt`, each saved from the run that wrote the output file; the DuckDB step that excludes dark-day comparison windows had a bug in the first runs, fixed and re-checked, see `NOTE_single_machine_prefix_runs.txt`).
+- **How it would work:** the same promotion report computed straight from the raw files with the same cleaning rules and settings (`work/single_machine/promo_report_duckdb.py`); output checked against the Spark table: all 74 promotions, 17 columns each, identical on the development copy, at 0.5, on the full history, at 2.0, and on the 3.0× copy (`compare_single_machine_*.txt`, each saved from the run that wrote the output file; the DuckDB step that excludes dark-day comparison windows had a bug in the first runs, fixed and re-checked, see `NOTE_single_machine_prefix_runs.txt`).
 - **Why it is attractive:** it is the strongest single-machine design that was tried, and it is fast.
 - **Why rejected:** see the numbers below. It does the report but not the rest of the job: it writes no curated tables, rejects list, reconciliation or time-travel history, and it was not tested as a writer of those tables. On the 2 CPU / 2 GB machine it fails between 1.0 and 2.0.
 
@@ -56,8 +56,9 @@ Seconds, with minutes in brackets, from `work/profiling/results/run_summaries.md
 | DuckDB, 2 CPU / 2 GB | 2.0 | stops with DuckDB's own out-of-memory error at its self-set 1,500 MB cap (also with the id search split in four); the kernel recorded no kill | 42 and 232 | 1,637, 1,859 |
 | DuckDB, 4 CPU / 6 GB | 1.0 | completes, same answers as Spark | 252 (4.2) | 5,801 |
 | DuckDB, 4 CPU / 6 GB | 2.0 | completes, same answers as Spark | 409 (6.8) | 5,951 |
+| DuckDB, 4 CPU / 6 GB | 3.0, tripled copy | completes, [same answers as Spark](../profiling/results/compare_single_machine_scale-3x-copy.txt) | 1,159 (19.3) | 5,870 |
 | Spark, 4 CPU / 6 GB, full rebuild with checks | 0.5 | completes, checks pass | 637 (10.6) | 5,829 |
-| Spark, 4 CPU / 6 GB, full rebuild with checks | 1.0 | completes, checks pass | cold 991, warm 1,004 / 1,025 / 953 (16.5 cold, 16.7 warm median) | 6,143 |
+| Spark, 4 CPU / 6 GB, full rebuild with checks, earlier monthly layout, 15 Dec | 1.0 | completes, checks pass | cold 991, warm 1,004 / 1,025 / 953 (16.5 cold, 16.7 warm median) | 6,143 |
 | Spark, 4 CPU / 6 GB, full rebuild with checks | 2.0 | completes, checks pass | 1,674 (27.9) | 6,017 |
 | Spark, 4 CPU / 6 GB, one month (Feb 2026) | 1.0 | completes, row counts identical every run | 144, 144, 148 (2.4) | 4,169 |
 | Spark, 4 CPU / 6 GB, one month (Feb 2026) | 2.0 | completes, row counts identical every run | 191, 202, 204 (3.4 median) | 5,744 |
@@ -67,11 +68,11 @@ Seconds, with minutes in brackets, from `work/profiling/results/run_summaries.md
 | Spark, 4 CPU / 6 GB, one month (Feb 2026), final pipeline with the price check, before the gate, 16 Dec | 1.0 | completes, row counts identical every run | 177 cold, 183, 177 warm; median 177 (3.0) | 5,230 |
 | Spark, 4 CPU / 6 GB, full rebuild with checks, **final pipeline: order-lines gate and 50 shuffle partitions (adoption run)**, 16 Dec | 1.0 | completes, checks pass, gate passes (0 problems), output identical (fingerprint of 48 table-months) | 991 (16.5), one cold run | 5,940 |
 | Spark, 4 CPU / 6 GB, **final pipeline full rebuild**, 18 Dec | 1.0 | Four runs passed the publish gate and reconciliation | 1,145 cold, 1,094 / 1,070 / 1,083 warm; warm median 1,083 (18.1) | 6,061 |
-| Spark, 4 CPU / 6 GB, one month (Feb 2026), **final pipeline: gate and 50 shuffle partitions (headline)**, 16 Dec | 1.0 | completes, row counts identical every run | 162 cold, 164, 158 warm; median 162 (2.7) | 4,403 |
+| Spark, 4 CPU / 6 GB, one month (Feb 2026), **final pipeline: gate and 50 shuffle partitions (headline)**, 16 Dec | 1.0 | completes, row counts identical every run | 162 cold, 164 / 158 warm; warm median 161, all-run median 162 | 4,403 |
 
 The 0.5×, early 1.0× (991 s rebuild and 144 s month), and 2.0× rows used the monthly layout. The 16 Dec final-pipeline rebuild also took 991 s in its adoption run. The [runtime report](../runtime_report.md#18-dec-full-rebuild-results) gives individual logs for the 18 Dec repeat series and summarizes session variability.
 
-Read the Spark and DuckDB rows with care: they do not do the same work. The DuckDB runs produce the report only. The Spark rebuild also writes the curated tables and rejects, and runs the reconciliation checks (a standalone checks run takes 394 s). Spark's report over the curated tables takes a further 163 s at 1.0.
+Read the Spark and DuckDB rows with care: they do not do the same work. The DuckDB runs produce the report only. The Spark rebuild also writes the curated tables and rejects, and runs the reconciliation checks (a standalone checks run takes 394 s). Spark's report over the curated tables takes a further 163 s at 1.0× and 356 s on the 3.0× copy. The report runtimes start from different inputs: DuckDB reads raw data, and Spark uses the curated tables.
 
 ## The flip points
 
@@ -82,7 +83,7 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 | Pandas on 2 CPU / 2 GB | between 0.02 and 0.03 | measured |
 | DuckDB on 2 CPU / 2 GB | between 1.0 and 2.0 | measured |
 | Spark full rebuild stays under 20 minutes | about 1.1× to 1.2× using the 18 Dec warm median | rough inference: 1,083 s at 1.0× and 2,920 s at 3.0× give about 1.13× by straight-line interpolation. Applying the earlier slope of +670 s per 1.0× to the same warm median gives about 1.17×. The original 991 s baseline gave about 1.2× to 1.3×. Intermediate volumes near the threshold were not measured |
-| Spark one-month reprocess stays under 3 minutes | about 1.3× | inferred: base 162 s (final pipeline, 16 Dec median) plus +58 s per extra 1.0 (slope from the 1.0 and 2.0 runs; the measured 3.0 point gives +55 s, so both agree at 1.3×) |
+| Spark one-month reprocess stays under 3 minutes | about 1.3× | inferred: base 162 s (final pipeline, 16 Dec all-run median) plus +58 s per extra 1.0 (slope from the 1.0 and 2.0 runs; the measured 3.0 point gives +55 s, so both agree at 1.3×) |
 | Spark full rebuild at 3.0 | **2,920 s (48.7 minutes)**, exit 0, all checks passed | measured on a tripled copy, one cold run (predicted 2,330 s: missed by 25%) |
 | Spark one-month reprocess at 3.0 | **272 s median (269, 278, 272; 4.5 minutes)**, all checks passed | measured on a tripled copy, same steps as the 1.0 series (predicted 280 s: held) |
 | Spark memory on the 6 GB machine | completes at 3.0 with almost no headroom: peak 6,065 of 6,144 MiB (sampled); 14,106 MB spilled to disk against 229 MB at 1.0 | measured on a tripled copy; beyond 3.0 not tested |
@@ -90,7 +91,7 @@ Volumes are multiples of today's (scale 1.0). Straight-line readings between the
 ## Consequences
 
 - **What this buys:** one set of curated, reconciled, queryable tables that the analysts read; time travel for Finance's corrections; no new hardware; a month can be reprocessed in about 2.7 minutes today (median of three runs, final pipeline, 16 Dec; 2.6 minutes on 15 Dec before the gate). The same machine copes with twice the volume (measured before the mid-lab layout change).
-- **What this costs:** DuckDB produced the same promotion report in 4.2 minutes at today’s volume. The Spark rebuild, which also writes the curated tables and runs checks, took a warm median of 18m 03s. The slowest repeat finished 55 s inside the 20-minute target. The February median was 162 s, 18 s inside its target, with earlier configurations taking 226 to 410 s after a restart.
+- **What this costs:** DuckDB produced the same promotion report in 4.2 minutes at today’s volume. The Spark rebuild, which also writes the curated tables and runs checks, took a warm median of 18m 03s. The slowest repeat finished 55 s inside the 20-minute target. The February warm median was 161 s and the all-run median was 162 s. The earlier v7 configuration took 226 to 410 s after a restart.
 - **What it costs the client if I am wrong:** if Spark is more than needed, the client carries a skills and upkeep cost for a job one process could compute. If volume triples, a full rebuild takes about 49 minutes (2,920 s) and a one-month reprocess about 4.5 minutes (272 s median), both measured on a tripled copy: correct, but over both targets. The full rebuild only matters for recovery. Memory is nearly full at 3× (6,065 of 6,144 MiB, 14.1 GB spilled), so **[Inference]** a further increase would need more RAM: one bigger machine, not a cluster.
 - **What would make me revisit this:** a month reprocess that must finish in under 3 minutes at more than about 1.3× today's volume; any run killed for memory on the 6 GB machine; a need for results much fresher than a batch rebuild gives (a live feed is a different workload, not covered here) that one machine cannot meet; a decision to give up Iceberg tables, which removes the reason to keep Spark.
 

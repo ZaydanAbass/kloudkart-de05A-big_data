@@ -1,7 +1,7 @@
 # Memo to Nana
 
 **From:** Zaydan
-**Date:** 16 December 2026
+**Date:** 16 December 2026 (rebuild timings updated 18 December)
 **Subject:** What your promotions did, and why you do not need a cluster
 
 ## What I found
@@ -18,7 +18,7 @@
 |---|---|---|
 | Do we need a group of machines (a "cluster")? | Answered: no | Measured at today's size, and at triple on a copy (timing report) |
 | Rebuild the whole history in under 20 minutes | Met in all four runs on 18 Dec. Slowest was 19m 05s. | [Timing report](runtime_report.md#18-dec-full-rebuild-results) |
-| Redo one month in under 3 minutes | Met: about 2.7 minutes (longer on one slow day) | Timing report |
+| Redo one month in under 3 minutes | Met in all three February runs on 16 Dec. Warm median was 2m 41s. | [Timing report](runtime_report.md#16-dec-february-2026-reprocess-results) |
 | A result for each promotion | Done: 74 promotions | Data findings note |
 | Finance's corrections applied and traceable | Done: 1,884 lines | Data findings note |
 | A safeguard so a wrong delivery cannot reach Adwoa's numbers | Built: a load that breaks the rules is held back and the old numbers stay. Tested with prices 100 times too large | Improvement note |
@@ -39,4 +39,4 @@ Do not buy or rent a cluster. Keep the history on the one machine we used, and h
 - Whether the wholesale customer belongs in promotion results: Finance and you.
 - Why the app's clock ran late and that sale's discount was missing: the app team.
 - Five refunds on Finance's list match no order here: Finance.
-- Whether a month stays under 3 minutes on a slow day: it took 4 to 7 minutes once, after a restart. 
+- Whether a month stays under 3 minutes on a slow day: an earlier configuration took 3m 46s to 6m 50s in three runs after a restart.
