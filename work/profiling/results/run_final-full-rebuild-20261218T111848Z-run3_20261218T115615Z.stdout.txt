@@ -1,0 +1,99 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+26/12/18 11:56:20 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/18 11:56:22 INFO SparkContext: Running Spark version 4.1.2
+26/12/18 11:56:22 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/18 11:56:22 INFO SparkContext: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/18 11:56:22 INFO ResourceUtils: ==============================================================
+26/12/18 11:56:22 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/18 11:56:22 INFO ResourceUtils: ==============================================================
+26/12/18 11:56:22 INFO SparkContext: Submitted application: kk-build-history
+26/12/18 11:56:22 INFO SecurityManager: Changing view acls to: jovyan
+26/12/18 11:56:22 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/18 11:56:23 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/18 11:56:23 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/18 11:56:23 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/18 11:56:23 INFO Utils: Successfully started service 'sparkDriver' on port 45251.
+26/12/18 11:56:23 INFO SparkEnv: Registering MapOutputTracker
+26/12/18 11:56:23 INFO SparkEnv: Registering BlockManagerMaster
+26/12/18 11:56:23 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/18 11:56:23 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/18 11:56:23 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/18 11:56:23 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-3c844026-9a14-46b6-83d1-206c043bcd0c
+26/12/18 11:56:23 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/18 11:56:23 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/18 11:56:24 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/18 11:56:24 INFO SparkContext: Added JAR file:///opt/iceberg/iceberg-spark-runtime-4.1_2.13-1.11.0.jar at spark://1b01b7721d5e:45251/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797594982806
+26/12/18 11:56:24 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/18 11:56:24 INFO ResourceProfile: Limiting resource is cpu
+26/12/18 11:56:24 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/18 11:56:24 INFO SecurityManager: Changing view acls to: jovyan
+26/12/18 11:56:24 INFO SecurityManager: Changing modify acls to: jovyan
+26/12/18 11:56:24 INFO SecurityManager: Changing view acls groups to: jovyan
+26/12/18 11:56:24 INFO SecurityManager: Changing modify acls groups to: jovyan
+26/12/18 11:56:24 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: jovyan groups with view permissions: EMPTY; users with modify permissions: jovyan; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/18 11:56:24 INFO Executor: Starting executor ID driver on host 1b01b7721d5e
+26/12/18 11:56:24 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/18 11:56:24 INFO Executor: Java version 21.0.11+10-1-24.04.2-Ubuntu
+26/12/18 11:56:24 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/18 11:56:24 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@79e5ad97 for default.
+26/12/18 11:56:24 INFO Executor: Fetching spark://1b01b7721d5e:45251/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar with timestamp 1797594982806
+26/12/18 11:56:24 INFO TransportClientFactory: Successfully created connection to 1b01b7721d5e/172.20.0.2:45251 after 34 ms (0 ms spent in bootstraps)
+26/12/18 11:56:24 INFO Utils: Fetching spark://1b01b7721d5e:45251/jars/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to /tmp/spark-72e95a9d-609d-4da5-8fdd-0bc89c6fb756/userFiles-3695b37d-914a-4d5c-8f82-021d174c4f05/fetchFileTemp5429031665759280767.tmp
+26/12/18 11:56:24 INFO Executor: Adding file:/tmp/spark-72e95a9d-609d-4da5-8fdd-0bc89c6fb756/userFiles-3695b37d-914a-4d5c-8f82-021d174c4f05/iceberg-spark-runtime-4.1_2.13-1.11.0.jar to class loader default
+26/12/18 11:56:24 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 38875.
+26/12/18 11:56:24 INFO NettyBlockTransferService: Server created on 1b01b7721d5e:38875
+26/12/18 11:56:24 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/18 11:56:25 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1b01b7721d5e, 38875, None)
+26/12/18 11:56:25 INFO BlockManagerMasterEndpoint: Registering block manager 1b01b7721d5e:38875 with 2.2 GiB RAM, BlockManagerId(driver, 1b01b7721d5e, 38875, None)
+26/12/18 11:56:25 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1b01b7721d5e, 38875, None)
+26/12/18 11:56:25 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1b01b7721d5e, 38875, None)
+26/12/18 11:56:25 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797594984283/events_1_local-1797594984283.zstd
+run 20261218T115628Z scope=full application_id=local-1797594984283 experiments=fast-checks,rejects-once,shuffle-50
+dataset = history
+raw_dir = /home/jovyan/data/history
+catalog = lake
+namespace = kk
+history = 2024-10-01 .. 2026-10-01 (exclusive)
+max_arrival_lag_days = 7
+bulk_min_qty = 20
+revenue_statuses = delivered,pending
+baseline_weeks = 4
+dark_day_fraction = 0.2
+hot_window_days = 90
+snapshot_retain_last = 10
+snapshot_max_age_days = 7
+orphan_min_age_hours = 72
+[products] 4.8s rows=1200 snapshot=2465773137589808301
+[promotions] 1.2s rows=74 snapshot=2041142468610855089
+  rows to leave out found once: 430,078
+[events] 346.6s rows=107493310 snapshot=5036328708231063135
+[events_rejects] 3.6s rows=430078 snapshot=8059112432074673633
+  gate: 5,089,479 staged lines; duplicate keys 0; broken rows 0; above list price 0
+[order_lines] 90.5s rows=5089479 snapshot=544709773500608558
+[order_lines_rejects] 26.6s rows=220811 snapshot=6806514040253125971
+[finance_corrections] 7.7s rows=1889 snapshot=1115698367194663302
+[corrections_rejects] 6.6s rows=7 snapshot=5169611922585542840
+[apply_corrections] 3.5s rows=0 snapshot=544709773500608558
+
+| Source | Stage | Rows | Delta | Reason |
+|---|---|---:|---:|---|
+| events | raw rows (both exporters) | 107,923,388 |  |  |
+| events | excluded: duplicate_event_id | 429,495 | -429,495 | duplicate_event_id |
+| events | excluded: outside_history_window | 583 | -583 | outside_history_window |
+| events | curated rows | 107,493,310 | -430,078 |  |
+| events | info: id key used in the anti join | 1 |  | 1 = number (ids are E or ev + digits), 0 = text |
+| events | anti join: raw ids absent from curated and not rejected | 0 |  | must be 0 |
+| events | longest arrival lag seen (days) | 4 |  | limit 7 |
+| order_lines | anti join: raw keys in neither curated nor rejects | 0 |  | must be 0 |
+| order_lines | raw rows (all exports) | 5,310,290 |  |  |
+| order_lines | excluded: superseded_by_later_export | 220,811 | -220,811 | superseded_by_later_export |
+| order_lines | curated rows | 5,089,479 | -220,811 |  |
+| order_lines | lines priced above the catalogue list price | 0 |  | must be 0 |
+| order_lines | lines whose discount differs from Finance's correction | 0 |  | must be 0 |
+| order_lines | corrected lines without a correction_reason | 0 |  | must be 0 |
+| order_lines | lines whose correction_reason differs from Finance's reason | 0 |  | must be 0 |
+| order_lines | info: hour offset removed, channel app | 1,274,179 |  | 2025-03-01 .. 2026-04-30 |
+
+all checks passed
+done in 1,050.9s

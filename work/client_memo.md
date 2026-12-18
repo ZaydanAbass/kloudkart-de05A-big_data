@@ -17,7 +17,7 @@
 | What you asked for | Status | Evidence |
 |---|---|---|
 | Do we need a group of machines (a "cluster")? | Answered: no | Measured at today's size, and at triple on a copy (timing report) |
-| Rebuild the whole history in under 20 minutes | Met: under 17 minutes | Timing report |
+| Rebuild the whole history in under 20 minutes | Met in all four runs on 18 Dec. Slowest was 19m 05s. | [Timing report](runtime_report.md#18-dec-full-rebuild-results) |
 | Redo one month in under 3 minutes | Met: about 2.7 minutes (longer on one slow day) | Timing report |
 | A result for each promotion | Done: 74 promotions | Data findings note |
 | Finance's corrections applied and traceable | Done: 1,884 lines | Data findings note |

@@ -26,7 +26,7 @@ The prediction under test is the straight line in ADR-001: base 991 s (full rebu
 - Nothing is tuned for this test and the limits are not raised (numbers with raised limits do not count). Whatever happens is reported as it is.
 - If t3 fails, the copy or the code is checked first and the run is repeated; the failed run is kept as evidence.
 - Documents are updated from "inferred" to "measured on a tripled copy" only for figures from a run with exit 0, t3 and t4 holding. A kill or a miss is written up as such, with the predicted figure beside it.
-- The full rebuild is one cold run (as for the other final-pipeline rebuilds); the month is three runs, the first of which is the cold one. The median of the three is compared.
+- The full rebuild at 3.0× is one cold run; the month is three runs, the first of which is the cold one. The median of the three is compared.
 
 **Conditions.** AC power, history server stopped, keep-awake on, nothing else running, the Spark container only; the same measuring script as the earlier series (`measure_spark.sh`).
 

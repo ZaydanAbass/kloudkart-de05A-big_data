@@ -134,6 +134,32 @@ def main() -> None:
         )
     out += [""]
 
+    repeats = {}
+    for row in runs("run", r"final-full-rebuild-\d{8}T\d{6}Z-run[1-4]$"):
+        series, run = row["label"].rsplit("-run", 1)
+        repeats.setdefault(series, {})[int(run)] = row
+    if repeats:
+        out += [
+            "## Final pipeline full-rebuild benchmark",
+            "",
+            "Scale 1.0, 4 CPUs and 6 GiB, with the publish gate and 50 shuffle partitions. "
+            "Run 1 is cold and runs 2 to 4 are warm.",
+            "",
+            "| Series (UTC start) | Cold (s) | Warm runs (s) | Warm median (s) | Worst (s) | Peak MiB |",
+            "|---|---:|---|---:|---:|---:|",
+        ]
+        for series, attempts in sorted(repeats.items()):
+            if set(attempts) != {1, 2, 3, 4} or any(row["exit"] != 0 for row in attempts.values()):
+                continue
+            walls = [attempts[run]["wall"] for run in range(1, 5)]
+            cold, *warm = walls
+            out.append(
+                f"| {series.removeprefix('final-full-rebuild-')} | {cold:.0f} | "
+                f"{', '.join(f'{wall:.0f}' for wall in warm)} | {st.median(warm):.0f} | "
+                f"{max(walls):.0f} | {max(row['peak'] for row in attempts.values()):,.0f} |"
+            )
+        out += [""]
+
     out += [
         "## Three times today's volume, tripled copy of the history, 16 Dec (see `experiments_triple_volume.md`)",
         "",

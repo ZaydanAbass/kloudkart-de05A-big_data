@@ -33,6 +33,14 @@ Series: v4 before the price check; v5 with the price check; v6 after compacting 
 | v8 month, gate | 186, 181, 177 | 186 | 181 | 186 | 180 | no | no | 4,308 |
 | **v9 month, gate + 50 partitions** | 162, 164, 158 | 162 | 162 | 164 | 180 | yes | yes | 4,403 |
 
+## Final pipeline full-rebuild benchmark
+
+Scale 1.0, 4 CPUs and 6 GiB, with the publish gate and 50 shuffle partitions. Run 1 is cold and runs 2 to 4 are warm.
+
+| Series (UTC start) | Cold (s) | Warm runs (s) | Warm median (s) | Worst (s) | Peak MiB |
+|---|---:|---|---:|---:|---:|
+| 20261218T111848Z | 1145 | 1094, 1070, 1083 | 1083 | 1145 | 6,061 |
+
 ## Three times today's volume, tripled copy of the history, 16 Dec (see `experiments_triple_volume.md`)
 
 Same pipeline as v9 (gate, 50 shuffle partitions). The month with `--steps events,order_lines,checks` is the like-for-like series; the first month series ran every step.

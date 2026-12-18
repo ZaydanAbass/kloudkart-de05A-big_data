@@ -13,7 +13,7 @@ Rebuilds the curated, reconciled history of Kloud Kart's two years of events and
 From the repository root, with only `.env` filled in:
 
 ```bash
-work/run_all.sh          # the full two-year history; generates the raw exports first if the data volume is empty (20 to 40 minutes), then about 17 minutes to rebuild
+work/run_all.sh          # the full two-year history; generates the raw exports first if the data volume is empty (20 to 40 minutes), then about 18 to 19 minutes for the curated rebuild in the 18 Dec benchmark
 work/run_all.sh dev      # the small development copy, for a quick check
 ```
 
